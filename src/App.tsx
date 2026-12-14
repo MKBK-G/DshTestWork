@@ -33,6 +33,12 @@ const icons = {
       <circle cx="12" cy="12" r="3.4" />
     </>
   ),
+  prototype: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 9h18M8 9v11m4-7h5m-5 3h3" />
+    </>
+  ),
   back: <path d="M20 12H4m7-7-7 7 7 7" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
   refresh: (
@@ -149,6 +155,7 @@ function isWebAddress(value: string) {
     return false;
   }
 }
+const prototypeUrl = "https://modelhub.sergyyang.xyz/";
 const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
 const moduleGroups = [
   { name: "运营端", modules: [] },
@@ -187,7 +194,9 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
-  const [showDocs, setShowDocs] = useState(false);
+  const [view, setView] = useState<"cases" | "docs" | "prototype">("cases");
+  const showCases = view === "cases";
+  const showDocs = view === "docs";
   const [notice, setNotice] = useState("");
   const [settings, setSettings] = useState({ environment: "测试环境", baseUrl: "", docsUrl: "" });
   const [settingsError, setSettingsError] = useState("");
@@ -199,7 +208,7 @@ export default function App() {
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (
-        !showDocs &&
+        showCases &&
         event.key === "/" &&
         !(
           event.target instanceof HTMLElement &&
@@ -212,7 +221,7 @@ export default function App() {
     }
     document.addEventListener("keydown", focusSearch);
     return () => document.removeEventListener("keydown", focusSearch);
-  }, [showDocs]);
+  }, [showCases]);
 
   useEffect(() => {
     if (!notice) return;
@@ -355,28 +364,32 @@ export default function App() {
           >
             {settings.environment}
           </button>
-          <strong>数据</strong>
-          <div className="product-value">
-            {showDocs ? "默认模块.swagger.json" : "测试用例.xls"}
-            <span>· {showDocs ? apiOperationCount : cases.length} 条</span>
-            <Icon name="down" />
-          </div>
-          <IconButton
-            icon="refresh"
-            label="刷新工作台"
-            onClick={() => {
-              resetModules();
-              setCaseQuery("");
-              setScope("all");
-              setSelectedCases([]);
-              setActiveId(cases[0]?.id ?? null);
-              setNotice("已刷新工作台");
-            }}
-          />
+          {view !== "prototype" && (
+            <>
+              <strong>数据</strong>
+              <div className="product-value">
+                {showDocs ? "默认模块.swagger.json" : "测试用例.xls"}
+                <span>· {showDocs ? apiOperationCount : cases.length} 条</span>
+                <Icon name="down" />
+              </div>
+              <IconButton
+                icon="refresh"
+                label="刷新工作台"
+                onClick={() => {
+                  resetModules();
+                  setCaseQuery("");
+                  setScope("all");
+                  setSelectedCases([]);
+                  setActiveId(cases[0]?.id ?? null);
+                  setNotice("已刷新工作台");
+                }}
+              />
+            </>
+          )}
         </div>
       </header>
 
-      <div className={`workspace ${showModules && !showDocs ? "" : "hide-modules"}`}>
+      <div className={`workspace ${showModules && showCases ? "" : "hide-modules"}`}>
         <nav className="rail" aria-label="工作台侧栏">
           <div className="rail-inbox">
             <IconButton icon="inbox" label="通知" onClick={() => setNotice("暂无新通知")} />
@@ -385,10 +398,10 @@ export default function App() {
           <IconButton
             icon="file"
             label="测试用例"
-            className={showDocs ? undefined : "rail-current"}
+            className={showCases ? "rail-current" : undefined}
             onClick={() => {
-              if (showDocs) {
-                setShowDocs(false);
+              if (!showCases) {
+                setView("cases");
                 return;
               }
               setShowModules(true);
@@ -401,10 +414,16 @@ export default function App() {
             icon="book"
             label="接口文档"
             className={showDocs ? "rail-current" : undefined}
-            onClick={() => setShowDocs(true)}
+            onClick={() => setView("docs")}
           />
           <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
-          {!showDocs && (
+          <IconButton
+            icon="prototype"
+            label="原型图"
+            className={view === "prototype" ? "rail-current" : undefined}
+            onClick={() => setView("prototype")}
+          />
+          {showCases && (
             <IconButton
               icon={showModules ? "back" : "right"}
               label={showModules ? "收起模块面板" : "展开模块面板"}
@@ -414,7 +433,7 @@ export default function App() {
           )}
         </nav>
 
-        {showModules && !showDocs && (
+        {showModules && showCases && (
           <aside className="modules" aria-label="模块">
             <div className="module-heading">
               <Icon name="folder" />
@@ -537,7 +556,24 @@ export default function App() {
         )}
 
         {showDocs && <ApiReference docsUrl={settings.docsUrl} />}
-        <main className="main" hidden={showDocs}>
+        {view === "prototype" && (
+          <main className="prototype-panel" aria-labelledby="prototype-title">
+            <header className="prototype-header">
+              <h2 id="prototype-title">原型图</h2>
+              <a href={prototypeUrl} target="_blank" rel="noopener noreferrer">
+                在新标签页打开 <span aria-hidden="true">↗</span>
+              </a>
+            </header>
+            <iframe
+              className="prototype-frame"
+              src={prototypeUrl}
+              title="ModelHub 原型图"
+              referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            />
+          </main>
+        )}
+        <main className="main" hidden={!showCases}>
           <div className="toolbar">
             <label className="scope">
               <select
