@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import initialCases from "./test-cases.json";
 
 const icons = {
@@ -14,6 +14,13 @@ const icons = {
       <path d="M14 3v6h5M8 13h8m-8 4h6" />
     </>
   ),
+  book: (
+    <>
+      <path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z" />
+      <path d="M12 6v14" />
+    </>
+  ),
+  external: <path d="M13 4h7v7m0-7-9 9m6 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h6" />,
   bug: (
     <>
       <rect x="7" y="6" width="10" height="14" rx="5" />
@@ -118,7 +125,30 @@ function IconButton({
   );
 }
 
-type TestCase = (typeof initialCases)[number];
+const statuses = {
+  passed: "通过",
+  failed: "失败",
+  running: "运行中",
+} as const;
+type Status = keyof typeof statuses;
+type TestCase = (typeof initialCases)[number] & { status: Status };
+const workbenchCases: TestCase[] = initialCases.map((testCase) => ({
+  ...testCase,
+  status: testCase.result === "失败" ? "failed" : testCase.result === "通过" ? "passed" : "running",
+}));
+const environments = ["开发环境", "测试环境", "预发布环境", "生产环境"];
+
+function isWebAddress(value: string) {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password
+    );
+  } catch {
+    return false;
+  }
+}
 const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
 const sourceOrder = new Map(initialCases.map(({ id }, index) => [id, index]));
 const csvColumns = {
@@ -132,11 +162,12 @@ const csvColumns = {
   steps: "操作步骤",
   expected: "预期结果",
   result: "实际结果",
+  status: "当前状态",
   notes: "备注",
 } satisfies Record<keyof TestCase, string>;
 
 export default function App() {
-  const [cases, setCases] = useState(initialCases);
+  const [cases, setCases] = useState(workbenchCases);
   const [removed, setRemoved] = useState<TestCase[]>([]);
   const [activeId, setActiveId] = useState<string | null>(initialCases[0]?.id ?? null);
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
@@ -149,6 +180,10 @@ export default function App() {
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
   const [notice, setNotice] = useState("");
+  const [settings, setSettings] = useState({ environment: "测试环境", baseUrl: "", docsUrl: "" });
+  const [settingsError, setSettingsError] = useState("");
+  const settingsRef = useRef<HTMLDialogElement>(null);
+  const settingsFormRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
 
@@ -177,9 +212,9 @@ export default function App() {
 
   const active = cases.find(({ id }) => id === activeId);
   const filtered = cases.filter(
-    ({ id, title, module }) =>
+    ({ id, title, module, status }) =>
       (!appliedModules.length || appliedModules.includes(module)) &&
-      (scope !== "selected" || selectedCases.includes(id)) &&
+      (scope === "all" || (scope === "selected" ? selectedCases.includes(id) : status === scope)) &&
       `${id} ${title}`.toLowerCase().includes(caseQuery.trim().toLowerCase()),
   );
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -230,6 +265,36 @@ export default function App() {
     setNotice("已撤销删除");
   }
 
+  function openSettings() {
+    setSettingsError("");
+    settingsFormRef.current?.reset();
+    settingsRef.current?.showModal();
+  }
+
+  function saveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const environment = String(data.get("environment") ?? "");
+    const baseUrl = String(data.get("baseUrl") ?? "").trim();
+    const docsUrl = String(data.get("docsUrl") ?? "").trim();
+    if (!isWebAddress(baseUrl) || !isWebAddress(docsUrl)) {
+      setSettingsError(
+        "请输入以 http:// 或 https:// 开头的完整地址，且不要在地址中填写账号或密码。",
+      );
+      return;
+    }
+    setSettings({ environment, baseUrl, docsUrl });
+    settingsRef.current?.close();
+    setNotice("已应用工作台设置");
+  }
+
+  function changeStatus(id: string, status: Status) {
+    setCases((previous) =>
+      previous.map((testCase) => (testCase.id === id ? { ...testCase, status } : testCase)),
+    );
+    setNotice(`用例状态已更新为「${statuses[status]}」`);
+  }
+
   function exportCases() {
     const columns = Object.keys(csvColumns) as (keyof TestCase)[];
     const escapeCell = (value: string) => {
@@ -240,7 +305,11 @@ export default function App() {
       columns.map((key) => escapeCell(csvColumns[key])).join(","),
       ...cases
         .filter(({ id }) => selectedCases.includes(id))
-        .map((testCase) => columns.map((key) => escapeCell(testCase[key])).join(",")),
+        .map((testCase) =>
+          columns
+            .map((key) => escapeCell(key === "status" ? statuses[testCase.status] : testCase[key]))
+            .join(","),
+        ),
     ].join("\r\n");
     const url = URL.createObjectURL(
       new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" }),
@@ -267,6 +336,14 @@ export default function App() {
       <header className="topbar">
         <h1>测试工作台</h1>
         <div className="product">
+          <button
+            type="button"
+            className="environment-chip"
+            onClick={openSettings}
+            title="配置测试环境"
+          >
+            {settings.environment}
+          </button>
           <strong>数据</strong>
           <div className="product-value">
             测试用例.xls<span>· {cases.length} 条</span>
@@ -304,11 +381,23 @@ export default function App() {
             }}
           />
           <IconButton icon="bug" label="缺陷" onClick={() => setNotice("暂无关联缺陷")} />
-          <IconButton
-            icon="settings"
-            label="工作台设置"
-            onClick={() => setNotice("当前使用默认工作台设置")}
-          />
+          <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
+          <div className="rail-docs">
+            {settings.docsUrl ? (
+              <a
+                className="icon-button"
+                href={settings.docsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="在新标签页打开接口文档"
+                title="接口文档"
+              >
+                <Icon name="book" />
+              </a>
+            ) : (
+              <IconButton icon="book" label="配置接口文档" onClick={openSettings} />
+            )}
+          </div>
           <IconButton
             icon={showModules ? "back" : "right"}
             label={showModules ? "收起模块面板" : "展开模块面板"}
@@ -385,6 +474,26 @@ export default function App() {
                   </div>
                 ))}
             </div>
+            <div className="module-links">
+              {settings.docsUrl ? (
+                <a
+                  className="module-docs"
+                  href={settings.docsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Icon name="book" />
+                  <span>接口文档</span>
+                  <Icon name="external" />
+                </a>
+              ) : (
+                <button className="module-docs" type="button" onClick={openSettings}>
+                  <Icon name="book" />
+                  <span>接口文档</span>
+                  <small>未配置</small>
+                </button>
+              )}
+            </div>
           </aside>
         )}
 
@@ -401,6 +510,11 @@ export default function App() {
               >
                 <option value="all">全部</option>
                 <option value="selected">已选</option>
+                {Object.entries(statuses).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
               <span>{filtered.length}</span>
               <Icon name="down" />
@@ -482,8 +596,8 @@ export default function App() {
                     >
                       {testCase.title}
                     </button>
-                    <span className={`case-status${testCase.result === "通过" ? " passed" : ""}`}>
-                      {testCase.result || "—"}
+                    <span className={`case-status ${testCase.status}`}>
+                      {statuses[testCase.status]}
                     </span>
                   </div>
                 ))}
@@ -566,9 +680,20 @@ export default function App() {
                   <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
                 </div>
                 <div className="detail-meta">
-                  <span className={`status-dot${active.result === "通过" ? " passed" : ""}`}>
-                    {active.result || "未填写"}
-                  </span>
+                  <div className={`status-control ${active.status}`}>
+                    <select
+                      aria-label="用例状态"
+                      value={active.status}
+                      onChange={(event) => changeStatus(active.id, event.target.value as Status)}
+                    >
+                      {Object.entries(statuses).map(([value, label]) => (
+                        <option value={value} key={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="down" />
+                  </div>
                   {active.priority && (
                     <span className="priority" title={`优先级 ${active.priority}`}>
                       {active.priority}
@@ -584,7 +709,7 @@ export default function App() {
                       ["前置条件", active.precondition],
                       ["操作步骤", active.steps],
                       ["预期结果", active.expected],
-                      ["实际结果", active.result],
+                      ["原始测试结果", active.result],
                       ["备注", active.notes],
                     ] as const
                   )
@@ -618,6 +743,63 @@ export default function App() {
           </div>
         </main>
       </div>
+      <dialog className="settings-dialog" ref={settingsRef} aria-labelledby="settings-title">
+        <form key={JSON.stringify(settings)} ref={settingsFormRef} onSubmit={saveSettings}>
+          <header className="settings-heading">
+            <div>
+              <h2 id="settings-title">工作台设置</h2>
+              <p>配置当前测试环境和接口文档入口。</p>
+            </div>
+            <IconButton
+              icon="close"
+              label="关闭设置"
+              onClick={() => settingsRef.current?.close()}
+            />
+          </header>
+          <div className="settings-fields">
+            <label>
+              <span>测试环境</span>
+              <select name="environment" defaultValue={settings.environment}>
+                {environments.map((environment) => (
+                  <option key={environment}>{environment}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>接口基础地址</span>
+              <input
+                name="baseUrl"
+                type="url"
+                defaultValue={settings.baseUrl}
+                placeholder="https://api.example.com"
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              <span>接口文档地址</span>
+              <input
+                name="docsUrl"
+                type="url"
+                defaultValue={settings.docsUrl}
+                placeholder="https://api.example.com/docs"
+                autoComplete="off"
+              />
+              <small>配置后，可从左侧菜单在新标签页打开文档。</small>
+            </label>
+            {settingsError && (
+              <p className="settings-error" role="alert">
+                {settingsError}
+              </p>
+            )}
+          </div>
+          <footer className="settings-actions">
+            <button type="button" onClick={() => settingsRef.current?.close()}>
+              取消
+            </button>
+            <button type="submit">应用设置</button>
+          </footer>
+        </form>
+      </dialog>
       {notice && (
         <div className="notice" role="status">
           {notice}
