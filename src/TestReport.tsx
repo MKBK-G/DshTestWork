@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadCsv } from "./download-csv";
 
 type ReportCase = { module: string; status: "passed" | "failed" | "running" };
 type ModuleGroup = { name: string; modules: readonly string[] };
@@ -34,6 +35,17 @@ export default function TestReport({
 }) {
   const [expandedGroups, setExpandedGroups] = useState(["冒烟场景"]);
   const totals = progress(cases);
+  const groups = moduleGroups.map(({ name, modules }) => {
+    const groupCases = cases.filter(({ module }) => modules.includes(module));
+    return {
+      name,
+      cases: groupCases,
+      modules: modules.map((module) => ({
+        name: module,
+        cases: groupCases.filter((testCase) => testCase.module === module),
+      })),
+    };
+  });
   const summary = [
     { label: "用例总数", value: cases.length, style: "" },
     { label: "通过", value: totals.passed, style: "passed" },
@@ -42,6 +54,29 @@ export default function TestReport({
     { label: "缺陷单", value: bugCount, style: "open" },
   ];
 
+  function exportReport() {
+    const counts = (rows: ReportCase[]) => {
+      const { passed, failed, running } = progress(rows);
+      return [rows.length, passed, failed, running];
+    };
+    const date = new Date().toISOString().slice(0, 10);
+    downloadCsv(`测试报告-${date}.csv`, [
+      ["测试报告", "当前环境", environment],
+      ["层级", "分类", "模块", "总数", "通过", "失败", "运行中", "缺陷单"],
+      ["总览", "", "", ...counts(cases), bugCount],
+      ...groups.flatMap((group) => [
+        ["分类", group.name, "", ...counts(group.cases), ""],
+        ...group.modules.map((module) => [
+          "子模块",
+          group.name,
+          module.name,
+          ...counts(module.cases),
+          "",
+        ]),
+      ]),
+    ]);
+  }
+
   return (
     <main className="report-page" aria-labelledby="report-title">
       <header className="report-heading">
@@ -49,7 +84,12 @@ export default function TestReport({
           <h2 id="report-title">测试报告</h2>
           <p>根据工作台中的当前用例状态和缺陷单汇总。</p>
         </div>
-        <span className="settings-account-environment">{environment}</span>
+        <div className="report-actions">
+          <span className="settings-account-environment">{environment}</span>
+          <button type="button" className="report-export" onClick={exportReport}>
+            导出报告
+          </button>
+        </div>
       </header>
       <div className="report-content">
         <dl className="report-summary">
@@ -73,9 +113,8 @@ export default function TestReport({
                   <th scope="col">运行中</th>
                 </tr>
               </thead>
-              {moduleGroups.map(({ name, modules }) => {
+              {groups.map(({ name, modules, cases: groupCases }) => {
                 const expanded = expandedGroups.includes(name);
-                const groupCases = cases.filter(({ module }) => modules.includes(module));
                 return (
                   <tbody key={name}>
                     <tr className="report-group">
@@ -106,11 +145,9 @@ export default function TestReport({
                     </tr>
                     {expanded &&
                       modules.map((module) => (
-                        <tr className="report-submodule" key={module}>
-                          <th scope="row">{module}</th>
-                          <StatusCells
-                            cases={groupCases.filter((testCase) => testCase.module === module)}
-                          />
+                        <tr className="report-submodule" key={module.name}>
+                          <th scope="row">{module.name}</th>
+                          <StatusCells cases={module.cases} />
                         </tr>
                       ))}
                   </tbody>

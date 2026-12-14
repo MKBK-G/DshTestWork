@@ -898,6 +898,16 @@ input::placeholder {
 .report-heading p {
   margin-top: 2rem;
 }
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7rem;
+}
+.report-export:hover {
+  filter: brightness(0.95);
+}
 .report-content {
   display: grid;
   align-content: start;
@@ -1109,13 +1119,15 @@ input::placeholder {
   margin-left: auto;
 }
 .settings-secondary,
-.settings-save {
+.settings-save,
+.report-export {
   padding: 5rem 10rem;
   border: 1px solid #dfe3ef;
   border-radius: 5rem;
   white-space: nowrap;
 }
-.settings-save {
+.settings-save,
+.report-export {
   flex: none;
   border-color: var(--accent);
   background: var(--accent);

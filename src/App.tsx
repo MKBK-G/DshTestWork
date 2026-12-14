@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
+import { downloadCsv } from "./download-csv";
 import initialCases from "./test-cases.json";
 
 const icons = {
@@ -393,38 +394,18 @@ export default function App() {
 
   function exportRecords() {
     const columns = Object.keys(csvColumns) as (keyof TestCase)[];
-    const escapeCell = (value: string) => {
-      const text = /^[=+@\-\t\r\n]/.test(value) ? `'${value}` : value;
-      return `"${text.replaceAll('"', '""')}"`;
-    };
-    const content = [
+    downloadCsv(showBugs ? "缺陷单.csv" : "测试用例.csv", [
       [
         ...columns.map((key) => (showBugs && key === "title" ? "缺陷标题" : csvColumns[key])),
         ...(showBugs ? ["来源用例"] : []),
-      ]
-        .map(escapeCell)
-        .join(","),
+      ],
       ...records
         .filter(({ id }) => selectedIds.includes(id))
-        .map((record) =>
-          [
-            ...columns.map((key) =>
-              key === "status" ? recordStatuses[record.status] : record[key],
-            ),
-            ...("sourceId" in record ? [record.sourceId] : []),
-          ]
-            .map(escapeCell)
-            .join(","),
-        ),
-    ].join("\r\n");
-    const url = URL.createObjectURL(
-      new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = showBugs ? "缺陷单.csv" : "测试用例.csv";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        .map((record) => [
+          ...columns.map((key) => (key === "status" ? recordStatuses[record.status] : record[key])),
+          ...("sourceId" in record ? [record.sourceId] : []),
+        ]),
+    ]);
     setNotice(`已导出所选${itemName}`);
   }
 
