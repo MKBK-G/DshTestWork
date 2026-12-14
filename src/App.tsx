@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
+import CaseApiChain from "./CaseApiChain";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
 import { downloadCsv } from "./download-csv";
@@ -220,6 +221,7 @@ export default function App() {
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
   const [viewHistory, setViewHistory] = useState<WorkbenchView[]>(["cases"]);
+  const [docOperation, setDocOperation] = useState<string>();
   const view = viewHistory.at(-1) ?? "cases";
   const showCases = view === "cases";
   const showBugs = view === "bugs";
@@ -353,6 +355,11 @@ export default function App() {
 
   function openView(next: Exclude<WorkbenchView, "cases">) {
     setViewHistory((history) => (history.at(-1) === next ? history : [...history, next]));
+  }
+
+  function openApiDocs(operation?: string) {
+    setDocOperation(operation);
+    openView("docs");
   }
 
   function openSettings() {
@@ -494,7 +501,7 @@ export default function App() {
             icon="book"
             label="接口文档"
             className={showDocs ? "rail-current" : undefined}
-            onClick={() => openView("docs")}
+            onClick={() => openApiDocs()}
           />
           <IconButton
             icon="prototype"
@@ -661,7 +668,12 @@ export default function App() {
         )}
 
         {showDocs && (
-          <ApiReference docsUrl={settings.docsUrl} mockData={parseMockData(settings.mockJson)} />
+          <ApiReference
+            key={docOperation ?? "catalog"}
+            initialOperation={docOperation}
+            docsUrl={settings.docsUrl}
+            mockData={parseMockData(settings.mockJson)}
+          />
         )}
         {view === "report" && (
           <TestReport
@@ -934,6 +946,7 @@ export default function App() {
                   {active.version && <span title="版本号">{active.version}</span>}
                 </div>
                 <div className="detail-content" key={active.id}>
+                  {showCases && <CaseApiChain caseId={active.id} onOpenOperation={openApiDocs} />}
                   {"sourceId" in active && (
                     <section className="case-field">
                       <h3>来源用例</h3>

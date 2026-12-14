@@ -126,14 +126,16 @@ function SchemaView({ schema, ancestry = [] }: { schema: Schema; ancestry?: stri
 export default function ApiReference({
   docsUrl,
   mockData,
+  initialOperation,
 }: {
   docsUrl: string;
   mockData: Record<string, unknown>;
+  initialOperation?: string;
 }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [method, setMethod] = useState("");
-  const [selection, setSelection] = useState(operationId(operations[0]));
+  const [selection, setSelection] = useState(initialOperation ?? operationId(operations[0]));
   const keywords = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = operations.filter(
     (operation) =>
