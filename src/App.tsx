@@ -20,7 +20,6 @@ const icons = {
       <path d="M12 6v14" />
     </>
   ),
-  external: <path d="M13 4h7v7m0-7-9 9m6 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h6" />,
   bug: (
     <>
       <rect x="7" y="6" width="10" height="14" rx="5" />
@@ -381,23 +380,21 @@ export default function App() {
             }}
           />
           <IconButton icon="bug" label="缺陷" onClick={() => setNotice("暂无关联缺陷")} />
+          {settings.docsUrl ? (
+            <a
+              className="icon-button"
+              href={settings.docsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="在新标签页打开接口文档"
+              title="接口文档"
+            >
+              <Icon name="book" />
+            </a>
+          ) : (
+            <IconButton icon="book" label="配置接口文档" onClick={openSettings} />
+          )}
           <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
-          <div className="rail-docs">
-            {settings.docsUrl ? (
-              <a
-                className="icon-button"
-                href={settings.docsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="在新标签页打开接口文档"
-                title="接口文档"
-              >
-                <Icon name="book" />
-              </a>
-            ) : (
-              <IconButton icon="book" label="配置接口文档" onClick={openSettings} />
-            )}
-          </div>
           <IconButton
             icon={showModules ? "back" : "right"}
             label={showModules ? "收起模块面板" : "展开模块面板"}
@@ -473,26 +470,6 @@ export default function App() {
                     </label>
                   </div>
                 ))}
-            </div>
-            <div className="module-links">
-              {settings.docsUrl ? (
-                <a
-                  className="module-docs"
-                  href={settings.docsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon name="book" />
-                  <span>接口文档</span>
-                  <Icon name="external" />
-                </a>
-              ) : (
-                <button className="module-docs" type="button" onClick={openSettings}>
-                  <Icon name="book" />
-                  <span>接口文档</span>
-                  <small>未配置</small>
-                </button>
-              )}
             </div>
           </aside>
         )}

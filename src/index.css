@@ -737,46 +737,9 @@ input::placeholder {
   background: #f3f5fc;
   font-size: 12rem;
 }
-.environment-chip:hover,
-.module-docs:hover {
+.environment-chip:hover {
   background: #edf0fb;
   color: var(--accent);
-}
-.module-links {
-  flex: none;
-  margin-top: 8rem;
-  border-top: 1px solid var(--line);
-  padding: 7rem 0;
-}
-.module-docs {
-  display: flex;
-  align-items: center;
-  gap: 9rem;
-  width: 100%;
-  padding: 7rem 8rem 7rem 19rem;
-  border-radius: 5rem;
-  text-align: left;
-  color: #4f5b7b;
-}
-.module-docs svg {
-  width: 15rem;
-  height: 15rem;
-  flex: none;
-}
-.module-docs svg:last-child,
-.module-docs small {
-  margin-left: auto;
-  color: #697285;
-}
-.module-docs small {
-  font-size: 11rem;
-  white-space: nowrap;
-}
-.rail-docs {
-  display: none;
-}
-.hide-modules .rail-docs {
-  display: block;
 }
 
 .settings-dialog {
@@ -931,9 +894,6 @@ input::placeholder {
   }
   .modules {
     display: none;
-  }
-  .rail-docs {
-    display: block;
   }
   .rail .rail-back {
     display: none;
