@@ -40,6 +40,13 @@ const icons = {
       <path d="M3 9h18M8 9v11m4-7h5m-5 3h3" />
     </>
   ),
+  website: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
+      <path d="M3 12h18" />
+    </>
+  ),
   back: <path d="M20 12H4m7-7-7 7 7 7" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
   refresh: (
@@ -170,7 +177,7 @@ const csvColumns = {
   notes: "备注",
 } satisfies Record<keyof TestCase, string>;
 
-type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "settings";
+type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "settings";
 
 function useListState(initialId: string | null) {
   const [activeId, setActiveId] = useState(initialId);
@@ -229,6 +236,12 @@ export default function App() {
   const itemName = showBugs ? "缺陷" : "用例";
   const [notice, setNotice] = useState("");
   const [settings, setSettings] = useState(defaultSettings);
+  const preview =
+    view === "website"
+      ? { title: "网页", url: settings.baseUrl, addressLabel: "接口基础地址" }
+      : view === "prototype"
+        ? { title: "原型图", url: settings.prototypeUrl, addressLabel: "原型图地址" }
+        : null;
   const searchRef = useRef<HTMLInputElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
 
@@ -506,6 +519,12 @@ export default function App() {
             className={view === "prototype" ? "rail-current" : undefined}
             onClick={() => openView("prototype")}
           />
+          <IconButton
+            icon="website"
+            label="网页"
+            className={view === "website" ? "rail-current" : undefined}
+            onClick={() => openView("website")}
+          />
           {showCases ? (
             <IconButton
               icon={showModules ? "back" : "right"}
@@ -658,27 +677,28 @@ export default function App() {
             }}
           />
         )}
-        {view === "prototype" && (
-          <main className="prototype-panel" aria-labelledby="prototype-title">
+        {preview && (
+          <main className="prototype-panel" aria-labelledby="preview-title">
             <header className="prototype-header">
-              <h2 id="prototype-title">原型图</h2>
-              {settings.prototypeUrl && (
-                <a href={settings.prototypeUrl} target="_blank" rel="noopener noreferrer">
+              <h2 id="preview-title">{preview.title}</h2>
+              {preview.url && (
+                <a href={preview.url} target="_blank" rel="noopener noreferrer">
                   在新标签页打开 <span aria-hidden="true">↗</span>
                 </a>
               )}
             </header>
-            {settings.prototypeUrl ? (
+            {preview.url ? (
               <iframe
+                key={view}
                 className="prototype-frame"
-                src={settings.prototypeUrl}
-                title="原型图预览"
+                src={preview.url}
+                title={`${preview.title}预览`}
                 referrerPolicy="no-referrer"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
               />
             ) : (
               <div className="prototype-empty">
-                <p>尚未配置原型图地址。</p>
+                <p>尚未配置{preview.addressLabel}。</p>
                 <button type="button" onClick={openSettings}>
                   前往设置
                 </button>

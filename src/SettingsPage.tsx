@@ -191,7 +191,7 @@ export default function SettingsPage({
                   </select>
                   <small>所选环境会显示在工作台顶部。</small>
                 </label>
-                {address("baseUrl", "https://api.example.com", "记录当前环境的接口基础地址。")}
+                {address("baseUrl", "https://api.example.com", "用于左侧「网页」入口的嵌入预览。")}
               </div>
             </section>
 
