@@ -509,6 +509,12 @@ export default function App() {
             className={view === "website" ? "rail-current" : undefined}
             onClick={() => openView("website")}
           />
+          <IconButton
+            icon="settings"
+            label="工作台设置"
+            className={view === "settings" ? "rail-current" : undefined}
+            onClick={openSettings}
+          />
           {showCases ? (
             <IconButton
               icon={showModules ? "back" : "right"}
@@ -524,12 +530,6 @@ export default function App() {
               onClick={() => setViewHistory((history) => history.slice(0, -1))}
             />
           )}
-          <IconButton
-            icon="settings"
-            label="工作台设置"
-            className={view === "settings" ? "rail-current" : undefined}
-            onClick={openSettings}
-          />
         </nav>
 
         {displayModules && (
