@@ -24,12 +24,14 @@ function validPrototypeLink(path: string) {
 export default function CaseEditor({
   initial,
   isNew,
+  focusModule,
   moduleGroups,
   onCancel,
   onSave,
 }: {
   initial: TestCase;
   isNew: boolean;
+  focusModule?: boolean;
   moduleGroups: ModuleGroup[];
   onCancel: () => void;
   onSave: (testCase: TestCase) => string | undefined;
@@ -145,6 +147,7 @@ export default function CaseEditor({
           <label>
             所属模块
             <input
+              autoFocus={focusModule}
               required
               list="case-editor-modules"
               value={draft.module}

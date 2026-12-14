@@ -179,6 +179,71 @@ const csvColumns = {
 } as const satisfies Partial<Record<keyof TestCase, string>>;
 
 type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "report" | "settings";
+const caseTextFields = [
+  ["precondition", "前置条件"],
+  ["steps", "操作步骤"],
+  ["expected", "预期结果"],
+  ["result", "原始测试结果"],
+  ["notes", "备注"],
+] as const;
+
+function EditableCaseField({
+  label,
+  value,
+  onSave,
+  onEdit,
+}: {
+  label: string;
+  value: string;
+  onSave?: (value: string) => void;
+  onEdit?: () => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const editable = onSave || onEdit;
+  return (
+    <section className="case-field">
+      <h3>{label}</h3>
+      {draft !== null && onSave ? (
+        <form
+          className="inline-case-editor"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave(draft);
+            setDraft(null);
+          }}
+        >
+          <textarea
+            autoFocus
+            aria-label={label}
+            rows={Math.min(10, Math.max(3, draft.split("\n").length + 1))}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <div>
+            <button type="button" className="settings-secondary" onClick={() => setDraft(null)}>
+              取消
+            </button>
+            <button type="submit" className="settings-save">
+              保存
+            </button>
+          </div>
+        </form>
+      ) : editable ? (
+        <button
+          type="button"
+          className="case-field-value case-editable-value"
+          aria-label={`编辑${label}`}
+          onClick={() => (onEdit ? onEdit() : setDraft(value))}
+        >
+          {value || "点击填写"}
+          <Icon name="edit" />
+        </button>
+      ) : (
+        <p className="case-field-value">{value || "—"}</p>
+      )}
+    </section>
+  );
+}
 
 function useListState(initialId: string | null) {
   const [activeId, setActiveId] = useState(initialId);
@@ -206,7 +271,11 @@ export default function App() {
   const [removedCases, setRemovedCases] = useState<TestCase[]>([]);
   const [removedBugs, setRemovedBugs] = useState<Bug[]>([]);
   const caseList = useListState(workbenchCases[0]?.id ?? null);
-  const [editing, setEditing] = useState<{ initial: TestCase; isNew: boolean } | null>(null);
+  const [editing, setEditing] = useState<{
+    initial: TestCase;
+    isNew: boolean;
+    focusModule?: boolean;
+  } | null>(null);
   const nextSequence = useRef(workbenchCases.length);
   const [moduleGroups, setModuleGroups] = useState(initialModuleGroups);
   const moduleKeys = moduleGroups.flatMap(({ name, modules }) =>
@@ -1037,6 +1106,7 @@ export default function App() {
                 key={editing.initial.sequence}
                 initial={editing.initial}
                 isNew={editing.isNew}
+                focusModule={editing.focusModule}
                 moduleGroups={moduleGroups}
                 onCancel={() => setEditing(null)}
                 onSave={saveCase}
@@ -1052,6 +1122,16 @@ export default function App() {
                     />
                     <span>{active.id}</span>
                     <h2>{active.title}</h2>
+                    {!("sourceId" in active) && (
+                      <button
+                        type="button"
+                        className="edit-case-header"
+                        onClick={() => setEditing({ initial: active, isNew: false })}
+                      >
+                        <Icon name="edit" />
+                        编辑用例
+                      </button>
+                    )}
                     <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
                   </div>
                   <div className="detail-meta">
@@ -1111,22 +1191,37 @@ export default function App() {
                         </div>
                       </section>
                     )}
-                    {(
-                      [
-                        ["所属模块", `${active.category} / ${active.module}`],
-                        ["前置条件", active.precondition],
-                        ["操作步骤", active.steps],
-                        ["预期结果", active.expected],
-                        ["原始测试结果", active.result],
-                        ["备注", active.notes],
-                      ] as const
-                    )
-                      .filter(([label, value]) => label !== "备注" || value)
-                      .map(([label, value]) => (
-                        <section className="case-field" key={label}>
-                          <h3>{label}</h3>
-                          <p className="case-field-value">{value || "—"}</p>
-                        </section>
+                    <EditableCaseField
+                      label="所属模块"
+                      value={`${active.category} / ${active.module}`}
+                      onEdit={
+                        "sourceId" in active
+                          ? undefined
+                          : () => setEditing({ initial: active, isNew: false, focusModule: true })
+                      }
+                    />
+                    {caseTextFields
+                      .filter(([field]) => field !== "notes" || showCases || active.notes)
+                      .map(([field, label]) => (
+                        <EditableCaseField
+                          key={field}
+                          label={label}
+                          value={active[field]}
+                          onSave={
+                            "sourceId" in active
+                              ? undefined
+                              : (value) => {
+                                  setCases((previous) =>
+                                    previous.map((testCase) =>
+                                      testCase.sequence === active.sequence
+                                        ? { ...testCase, [field]: value }
+                                        : testCase,
+                                    ),
+                                  );
+                                  setNotice(`已保存${label}`);
+                                }
+                          }
+                        />
                       ))}
                   </div>
                   <footer className="detail-footer">
@@ -1141,13 +1236,6 @@ export default function App() {
                       label={`删除当前${itemName}`}
                       onClick={() => removeRecords([active.id])}
                     />
-                    {!("sourceId" in active) && (
-                      <IconButton
-                        icon="edit"
-                        label="编辑用例"
-                        onClick={() => setEditing({ initial: active, isNew: false })}
-                      />
-                    )}
                     {linkedBug ? (
                       <button
                         type="button"
