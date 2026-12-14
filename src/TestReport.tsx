@@ -50,7 +50,7 @@ export default function TestReport({
     { label: "用例总数", value: cases.length, style: "" },
     { label: "通过", value: totals.passed, style: "passed" },
     { label: "失败", value: totals.failed, style: "failed" },
-    { label: "运行中", value: totals.running, style: "running" },
+    { label: "未执行", value: totals.running, style: "running" },
     { label: "缺陷单", value: bugCount, style: "open" },
   ];
 
@@ -59,10 +59,10 @@ export default function TestReport({
       const { passed, failed, running } = progress(rows);
       return [rows.length, passed, failed, running];
     };
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date().toLocaleDateString("sv-SE", {timeZone:"Asia/Shanghai"});
     downloadCsv(`测试报告-${date}.csv`, [
       ["测试报告", "当前环境", environment],
-      ["层级", "分类", "模块", "总数", "通过", "失败", "运行中", "缺陷单"],
+      ["层级", "分类", "模块", "总数", "通过", "失败", "未执行", "缺陷单"],
       ["总览", "", "", ...counts(cases), bugCount],
       ...groups.flatMap((group) => [
         ["分类", group.name, "", ...counts(group.cases), ""],
@@ -114,7 +114,7 @@ export default function TestReport({
                   <th scope="col">总数</th>
                   <th scope="col">通过</th>
                   <th scope="col">失败</th>
-                  <th scope="col">运行中</th>
+                  <th scope="col">未执行</th>
                 </tr>
               </thead>
               {groups.map(({ name, modules, cases: groupCases }) => {

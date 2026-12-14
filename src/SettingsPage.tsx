@@ -306,7 +306,7 @@ export default function SettingsPage({
                 {error}
               </p>
             ) : (
-              <p>设置仅在当前页面会话中生效。</p>
+              <p>环境、地址和 Mock 数据保存在本地，账号与密码仅在本次会话中保留。</p>
             )}
           </div>
           <div className="settings-buttons">

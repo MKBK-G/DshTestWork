@@ -1,3 +1,4 @@
+import {initial,rpc} from './local'
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
@@ -266,18 +267,18 @@ function useListState(initialId: string | null) {
 }
 
 export default function App() {
-  const [cases, setCases] = useState(workbenchCases);
-  const [bugs, setBugs] = useState<Bug[]>([]);
+  const [cases, setCases] = useState<TestCase[]>(initial.cases);
+  const [bugs, setBugs] = useState<Bug[]>(initial.bugs);
   const [removedCases, setRemovedCases] = useState<TestCase[]>([]);
   const [removedBugs, setRemovedBugs] = useState<Bug[]>([]);
-  const caseList = useListState(workbenchCases[0]?.id ?? null);
+  const caseList = useListState(initial.cases[0]?.id ?? null);
   const [editing, setEditing] = useState<{
     initial: TestCase;
     isNew: boolean;
     focusModule?: boolean;
   } | null>(null);
-  const nextSequence = useRef(workbenchCases.length);
-  const [moduleGroups, setModuleGroups] = useState(initialModuleGroups);
+  const nextSequence = useRef(1+Math.max(-1,...initial.cases.map((c:any)=>c.sequence)));
+  const [moduleGroups, setModuleGroups] = useState<typeof initialModuleGroups>(initial.groups);
   const moduleKeys = moduleGroups.flatMap(({ name, modules }) =>
     modules.map((module) => moduleKey(name, module)),
   );
@@ -314,7 +315,40 @@ export default function App() {
   const itemName = showBugs ? "缺陷" : "用例";
   const statusOptions = Object.entries(showBugs ? bugStatuses : statuses);
   const [notice, setNotice] = useState("");
-  const [settings, setSettings] = useState(defaultSettings);
+  const [settings, setSettings] = useState<typeof defaultSettings>(initial.settings);
+  const revision=useRef(initial.rev)
+  const pending=useRef(Promise.resolve())
+  const dirty=useRef(0)
+  const syncError=useRef(false)
+  const last=useRef(JSON.stringify([initial.cases,initial.bugs,initial.groups,{...initial.settings,accounts:{}}]))
+  useEffect(()=>{
+    const clean={...settings,accounts:{}}
+    const snapshot=JSON.stringify([cases,bugs,moduleGroups,clean])
+    if(last.current===snapshot)return
+    last.current=snapshot;dirty.current++
+    pending.current=pending.current.then(async()=>{
+      if(!syncError.current)revision.current=await rpc('save',{cases,bugs,groups:moduleGroups,settings:clean,rev:revision.current})
+    }).catch(e=>{syncError.current=true;alert('保存失败，请先复制未保存内容。'+e.message)}).finally(()=>{dirty.current--})
+  },[cases,bugs,moduleGroups,settings])
+  useEffect(()=>{
+    if(showCases)rpc('select',{id:caseList.activeId}).catch(()=>{})
+  },[caseList.activeId,showCases])
+  useEffect(()=>{
+    const id=setInterval(async()=>{
+      if(dirty.current||editing||syncError.current||view==='settings'||document.activeElement?.matches('textarea,input,[contenteditable]'))return
+      try{
+        if(await rpc('rev')<=revision.current)return
+        const x=await rpc('load')
+        if(dirty.current||x.rev<=revision.current)return
+        revision.current=x.rev
+        last.current=JSON.stringify([x.cases,x.bugs,x.groups,x.settings])
+        setCases(x.cases);setBugs(x.bugs);setModuleGroups(x.groups);setSettings(v=>({...x.settings,accounts:v.accounts}))
+        setNotice('已同步 DSH 修改')
+      }catch{}
+    },2000)
+    return ()=>clearInterval(id)
+  },[editing,view])
+
   const preview =
     view === "website"
       ? { title: "网页", url: settings.baseUrl, addressLabel: "接口基础地址" }
@@ -859,7 +893,7 @@ export default function App() {
             settings={settings}
             onSave={(next) => {
               setSettings(next);
-              setNotice("已保存工作台设置");
+              setNotice("设置已保存，账号仅本次有效");
             }}
           />
         )}
@@ -874,7 +908,7 @@ export default function App() {
               )}
             </header>
             {preview.url ? (
-              <iframe
+              <iframe sandbox="allow-scripts allow-forms"
                 key={view}
                 className="prototype-frame"
                 src={preview.url}

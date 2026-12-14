@@ -19,3 +19,9 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+/key
+*.db*
+/studio/data/
+/studio/qa-*/
+/studio/seed.json
+/studio/*patch*.json

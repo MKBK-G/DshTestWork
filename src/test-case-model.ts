@@ -5,10 +5,10 @@ import initialCases from "./test-cases.json";
 export const statuses = {
   passed: "通过",
   failed: "失败",
-  running: "运行中",
+  running: "未执行",
 } as const;
 export type Status = keyof typeof statuses;
-export const categories = ["运营端", "企业端", "政府端", "冒烟场景", "回归场景"] as const;
+export const categories = ["运营端", "企业端", "政府端", "冒烟场景", "回归场景","待评审","示例商城"] as const;
 export type CaseCategory = (typeof categories)[number];
 export type ModuleGroup = { name: CaseCategory; modules: string[] };
 export type TestCase = (typeof initialCases)[number] & {
