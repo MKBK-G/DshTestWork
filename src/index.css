@@ -871,6 +871,10 @@ input::placeholder {
   box-shadow: var(--shadow);
 }
 .settings-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12rem;
   flex: none;
   padding: 13rem 20rem;
   border-bottom: 1px solid var(--line);
@@ -1000,13 +1004,14 @@ input::placeholder {
   margin-left: auto;
 }
 .settings-secondary,
-.settings-actions button[type="submit"] {
+.settings-save {
   padding: 5rem 10rem;
   border: 1px solid #dfe3ef;
   border-radius: 5rem;
   white-space: nowrap;
 }
-.settings-actions button[type="submit"] {
+.settings-save {
+  flex: none;
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;

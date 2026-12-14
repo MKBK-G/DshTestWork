@@ -169,11 +169,21 @@ export default function SettingsPage({
   return (
     <main className="settings-page" aria-labelledby="settings-title">
       <header className="settings-heading">
-        <h2 id="settings-title">工作台设置</h2>
-        <p>管理测试环境、三端测试账号、外部资源和接口 Mock 响应。</p>
+        <div>
+          <h2 id="settings-title">工作台设置</h2>
+          <p>管理测试环境、三端测试账号、外部资源和接口 Mock 响应。</p>
+        </div>
+        <button
+          className="settings-save"
+          type="submit"
+          form="workbench-settings-form"
+          disabled={!dirty}
+        >
+          保存设置
+        </button>
       </header>
 
-      <form className="settings-form" noValidate onSubmit={save}>
+      <form id="workbench-settings-form" className="settings-form" noValidate onSubmit={save}>
         <div className="settings-scroller">
           <div className="settings-content">
             <section className="settings-section" aria-labelledby="settings-environment">
@@ -311,7 +321,7 @@ export default function SettingsPage({
             >
               撤销修改
             </button>
-            <button type="submit" disabled={!dirty}>
+            <button className="settings-save" type="submit" disabled={!dirty}>
               保存设置
             </button>
           </div>
