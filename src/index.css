@@ -501,7 +501,8 @@ input::placeholder {
   width: 14rem;
   height: 14rem;
 }
-.add-case {
+.add-case,
+.export-records {
   display: inline-flex;
   align-items: center;
   gap: 4rem;
@@ -511,13 +512,18 @@ input::placeholder {
   color: #4657be;
   white-space: nowrap;
 }
-.add-case:hover {
+.add-case:hover,
+.export-records:hover:not(:disabled) {
   background: #dfe5fb;
 }
-.add-case svg {
+.add-case svg,
+.export-records svg {
   width: 15rem;
   height: 15rem;
   flex: none;
+}
+.export-records:disabled {
+  opacity: 0.55;
 }
 .case-editor-heading {
   display: flex;
@@ -1436,6 +1442,9 @@ input::placeholder {
 }
 
 @media (max-width: 515px) {
+  .export-records span {
+    display: none;
+  }
   .workspace {
     grid-template-columns: 40rem minmax(0, 1fr);
     position: relative;

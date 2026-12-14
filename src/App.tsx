@@ -485,20 +485,39 @@ export default function App() {
   }
 
   function exportRecords() {
+    const rows = selectedIds.length
+      ? records.filter(({ id }) => selectedIds.includes(id))
+      : filtered;
+    if (!rows.length) return;
     const columns = Object.keys(csvColumns) as (keyof typeof csvColumns)[];
     downloadCsv(showBugs ? "缺陷单.csv" : "测试用例.csv", [
       [
         ...columns.map((key) => (showBugs && key === "title" ? "缺陷标题" : csvColumns[key])),
-        ...(showBugs ? ["来源用例"] : []),
+        ...(showBugs ? ["来源用例"] : ["原型操作路径", "接口链路"]),
       ],
-      ...records
-        .filter(({ id }) => selectedIds.includes(id))
-        .map((record) => [
-          ...columns.map((key) => (key === "status" ? recordStatuses[record.status] : record[key])),
-          ...("sourceId" in record ? [record.sourceId] : []),
-        ]),
+      ...rows.map((record) => [
+        ...columns.map((key) => (key === "status" ? recordStatuses[record.status] : record[key])),
+        ...("sourceId" in record
+          ? [record.sourceId]
+          : [
+              [
+                ...record.prototypePath.steps.map(
+                  ({ title, path, action }, index) =>
+                    `${index + 1}. ${title}：${action}${path ? `（${path}）` : ""}`,
+                ),
+                record.prototypePath.note,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+              record.apiChain
+                .map(({ label, operations, note }, index) =>
+                  [`${index + 1}. ${label}`, ...operations, note].filter(Boolean).join("\n"),
+                )
+                .join("\n\n"),
+            ]),
+      ]),
     ]);
-    setNotice(`已导出所选${itemName}`);
+    setNotice(`已导出 ${rows.length} 条${itemName}`);
   }
 
   async function copyRecord(record: ListRecord) {
@@ -875,12 +894,21 @@ export default function App() {
                 disabled={!selectedIds.length}
                 onClick={() => removeRecords(selectedIds)}
               />
-              <IconButton
-                icon="upload"
-                label={`导出所选${itemName}`}
-                disabled={!selectedIds.length}
+              <button
+                type="button"
+                className="export-records"
+                aria-label={`导出 CSV（${itemName}）`}
+                title={
+                  selectedIds.length
+                    ? `导出已选的 ${selectedIds.length} 条${itemName}`
+                    : `导出当前筛选的 ${filtered.length} 条${itemName}`
+                }
+                disabled={!selectedIds.length && !filtered.length}
                 onClick={exportRecords}
-              />
+              >
+                <Icon name="upload" />
+                <span>导出 CSV</span>
+              </button>
             </div>
           </div>
 
