@@ -146,11 +146,16 @@ const statuses = {
   failed: "失败",
   running: "运行中",
 } as const;
+const bugStatuses = {
+  open: "未解决",
+  resolved: "已解决",
+} as const;
 type Status = keyof typeof statuses;
+type BugStatus = keyof typeof bugStatuses;
 type TestCase = (typeof initialCases)[number] & { status: Status };
-type Bug = Omit<TestCase, "status"> & { status: "open"; sourceId: string };
+type Bug = Omit<TestCase, "status"> & { status: BugStatus; sourceId: string };
 type ListRecord = TestCase | Bug;
-const recordStatuses = { ...statuses, open: "待处理" } as const;
+const recordStatuses = { ...statuses, ...bugStatuses } as const;
 const workbenchCases: TestCase[] = initialCases.map((testCase) => ({
   ...testCase,
   status: testCase.result === "失败" ? "failed" : testCase.result === "通过" ? "passed" : "running",
@@ -236,6 +241,7 @@ export default function App() {
   } = list;
   const records: ListRecord[] = showBugs ? bugs : cases;
   const itemName = showBugs ? "缺陷" : "用例";
+  const statusOptions = Object.entries(showBugs ? bugStatuses : statuses);
   const [notice, setNotice] = useState("");
   const [settings, setSettings] = useState(defaultSettings);
   const preview =
@@ -358,6 +364,11 @@ export default function App() {
       previous.map((testCase) => (testCase.id === id ? { ...testCase, status } : testCase)),
     );
     setNotice(`用例状态已更新为「${statuses[status]}」`);
+  }
+
+  function changeBugStatus(id: string, status: BugStatus) {
+    setBugs((previous) => previous.map((bug) => (bug.id === id ? { ...bug, status } : bug)));
+    setNotice(`缺陷状态已更新为「${bugStatuses[status]}」`);
   }
 
   function revealRecord(record: ListRecord) {
@@ -702,22 +713,31 @@ export default function App() {
           <div className="toolbar">
             <label className="scope">
               <select
-                aria-label={`${itemName}范围`}
+                aria-label={`筛选${itemName}范围或状态`}
+                title={`按范围或状态筛选${itemName}`}
                 value={scope}
                 onChange={(event) => {
-                  setScope(event.target.value);
+                  const next = event.target.value;
+                  setScope(next);
+                  if (
+                    active &&
+                    statusOptions.some(([status]) => status === next) &&
+                    active.status !== next
+                  ) {
+                    setActiveId(null);
+                  }
                   goToPage(1);
                 }}
               >
                 <option value="all">全部</option>
                 <option value="selected">已选</option>
-                {Object.entries(showBugs ? { open: recordStatuses.open } : statuses).map(
-                  ([value, label]) => (
+                <optgroup label="按状态筛选">
+                  {statusOptions.map(([value, label]) => (
                     <option value={value} key={value}>
                       {label}
                     </option>
-                  ),
-                )}
+                  ))}
+                </optgroup>
               </select>
               <span>{filtered.length}</span>
               <Icon name="down" />
@@ -887,24 +907,24 @@ export default function App() {
                   <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
                 </div>
                 <div className="detail-meta">
-                  {active.status === "open" ? (
-                    <span className="bug-status">{recordStatuses.open}</span>
-                  ) : (
-                    <div className={`status-control ${active.status}`}>
-                      <select
-                        aria-label="用例状态"
-                        value={active.status}
-                        onChange={(event) => changeStatus(active.id, event.target.value as Status)}
-                      >
-                        {Object.entries(statuses).map(([value, label]) => (
-                          <option value={value} key={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon name="down" />
-                    </div>
-                  )}
+                  <div className={`status-control ${active.status}`}>
+                    <select
+                      aria-label={`${itemName}状态`}
+                      value={active.status}
+                      onChange={(event) => {
+                        if ("sourceId" in active)
+                          changeBugStatus(active.id, event.target.value as BugStatus);
+                        else changeStatus(active.id, event.target.value as Status);
+                      }}
+                    >
+                      {statusOptions.map(([value, label]) => (
+                        <option value={value} key={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="down" />
+                  </div>
                   {active.priority && (
                     <span className="priority" title={`优先级 ${active.priority}`}>
                       {active.priority}

@@ -701,7 +701,9 @@ input::placeholder {
   font-size: 13rem;
 }
 .case-status.passed,
-.status-control.passed {
+.case-status.resolved,
+.status-control.passed,
+.status-control.resolved {
   color: #287655;
 }
 .case-status.failed,
@@ -719,7 +721,8 @@ input::placeholder {
   border-radius: 5rem;
   background: #f2f3fa;
 }
-.status-control.passed {
+.status-control.passed,
+.status-control.resolved {
   background: #ecf7f1;
 }
 .status-control.failed {
@@ -777,14 +780,11 @@ input::placeholder {
   color: #b85c71;
 }
 .case-status.open,
-.bug-status {
+.status-control.open {
   color: #8a5719;
 }
-.bug-status {
-  padding: 3rem 8rem;
-  border-radius: 5rem;
+.status-control.open {
   background: #fff2de;
-  font-weight: 600;
 }
 .bug-source {
   display: flex;
