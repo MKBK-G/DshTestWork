@@ -104,6 +104,10 @@ export default function TestReport({
           <h3 id="report-modules">模块统计</h3>
           <div className="report-table-wrap">
             <table className="report-table">
+              <colgroup>
+                <col className="report-module-column" />
+                <col span={4} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">模块</th>

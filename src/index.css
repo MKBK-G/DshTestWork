@@ -915,6 +915,7 @@ input::placeholder {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 16rem 20rem;
   background: #f7f8fb;
 }
@@ -956,8 +957,12 @@ input::placeholder {
 }
 .report-table {
   width: 100%;
-  min-width: 370rem;
+  min-width: 500rem;
+  table-layout: fixed;
   font-size: 13rem;
+}
+.report-module-column {
+  width: 54%;
 }
 .report-table thead {
   background: #f5f6fa;
@@ -970,7 +975,12 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 .report-table th:first-child {
+  overflow-wrap: anywhere;
   text-align: left;
+}
+.report-table :is(th, td):not(:first-child) {
+  padding-left: 4rem;
+  white-space: nowrap;
 }
 .report-table tbody th {
   font-weight: 500;
