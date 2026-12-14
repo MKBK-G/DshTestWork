@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
+import CaseEditor from "./CaseEditor";
 import CasePrototypePath from "./CasePrototypePath";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
 import { downloadCsv } from "./download-csv";
-import initialCases from "./test-cases.json";
+import {
+  emptyTestCase,
+  initialModuleGroups,
+  moduleKey,
+  statuses,
+  workbenchCases,
+  type Status,
+  type TestCase,
+} from "./test-case-model";
 
 const icons = {
   file: (
@@ -51,6 +60,8 @@ const icons = {
       <path d="M8 16v-3m4 3V8m4 8v-5" />
     </>
   ),
+  add: <path d="M12 5v14M5 12h14" />,
+  edit: <path d="m14 6 4 4M5 15 16 4l4 4L9 19l-5 1 1-5Z" />,
   back: <path d="M20 12H4m7-7-7 7 7 7" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
   refresh: (
@@ -143,35 +154,16 @@ function IconButton({
   );
 }
 
-const statuses = {
-  passed: "通过",
-  failed: "失败",
-  running: "运行中",
-} as const;
 const bugStatuses = {
   open: "未解决",
   resolved: "已解决",
 } as const;
-type Status = keyof typeof statuses;
 type BugStatus = keyof typeof bugStatuses;
-type TestCase = (typeof initialCases)[number] & { status: Status };
 type Bug = Omit<TestCase, "status"> & { status: BugStatus; sourceId: string };
 type ListRecord = TestCase | Bug;
 const recordStatuses = { ...statuses, ...bugStatuses } as const;
-const workbenchCases: TestCase[] = initialCases.map((testCase) => ({
-  ...testCase,
-  status: testCase.result === "失败" ? "failed" : testCase.result === "通过" ? "passed" : "running",
-}));
-const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
-const moduleGroups = [
-  { name: "运营端", modules: [] },
-  { name: "企业端", modules: [] },
-  { name: "政府端", modules: [] },
-  { name: "冒烟场景", modules: moduleNames },
-  { name: "回归场景", modules: [] },
-];
-const sourceOrder = new Map(initialCases.map(({ id }, index) => [id, index]));
 const csvColumns = {
+  category: "分类",
   module: "模块",
   id: "编号",
   date: "测试日期",
@@ -184,7 +176,7 @@ const csvColumns = {
   result: "实际结果",
   status: "当前状态",
   notes: "备注",
-} satisfies Record<keyof TestCase, string>;
+} as const satisfies Partial<Record<keyof TestCase, string>>;
 
 type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "report" | "settings";
 
@@ -213,7 +205,13 @@ export default function App() {
   const [bugs, setBugs] = useState<Bug[]>([]);
   const [removedCases, setRemovedCases] = useState<TestCase[]>([]);
   const [removedBugs, setRemovedBugs] = useState<Bug[]>([]);
-  const caseList = useListState(initialCases[0]?.id ?? null);
+  const caseList = useListState(workbenchCases[0]?.id ?? null);
+  const [editing, setEditing] = useState<{ initial: TestCase; isNew: boolean } | null>(null);
+  const nextSequence = useRef(workbenchCases.length);
+  const [moduleGroups, setModuleGroups] = useState(initialModuleGroups);
+  const moduleKeys = moduleGroups.flatMap(({ name, modules }) =>
+    modules.map((module) => moduleKey(name, module)),
+  );
   const bugList = useListState(null);
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
   const [appliedModules, setAppliedModules] = useState<string[]>([]);
@@ -255,9 +253,11 @@ export default function App() {
         ? {
             title: "原型图",
             url:
-              prototypePage && settings.prototypeUrl
-                ? new URL(prototypePage, settings.prototypeUrl).href
-                : settings.prototypeUrl,
+              prototypePage && /^https?:/i.test(prototypePage)
+                ? prototypePage
+                : prototypePage && settings.prototypeUrl
+                  ? new URL(prototypePage, settings.prototypeUrl).href
+                  : settings.prototypeUrl,
             addressLabel: "原型图地址",
           }
         : null;
@@ -290,10 +290,11 @@ export default function App() {
 
   const active = records.find(({ id }) => id === activeId);
   const linkedBug =
-    active && showCases ? bugs.find(({ sourceId }) => sourceId === active.id) : undefined;
+    active && showCases ? bugs.find(({ sequence }) => sequence === active.sequence) : undefined;
   const filtered = records.filter(
     (record) =>
-      (!appliedModules.length || appliedModules.includes(record.module)) &&
+      (!appliedModules.length ||
+        appliedModules.includes(moduleKey(record.category, record.module))) &&
       (scope === "all" ||
         (scope === "selected" ? selectedIds.includes(record.id) : record.status === scope)) &&
       `${record.id} ${record.title} ${"sourceId" in record ? record.sourceId : ""}`
@@ -340,6 +341,7 @@ export default function App() {
     } else {
       setRemovedCases(cases.filter(({ id }) => ids.includes(id)));
       setCases(cases.filter(({ id }) => !ids.includes(id)));
+      if (editing && ids.includes(editing.initial.id)) setEditing(null);
     }
     setSelectedIds(selectedIds.filter((id) => !ids.includes(id)));
     if (activeId !== null && ids.includes(activeId)) setActiveId(null);
@@ -350,19 +352,18 @@ export default function App() {
     if (showBugs) {
       setBugs([
         ...bugs,
-        ...removedBugs.filter((bug) => !bugs.some(({ sourceId }) => sourceId === bug.sourceId)),
+        ...removedBugs.filter((bug) => !bugs.some(({ sequence }) => sequence === bug.sequence)),
       ]);
       setRemovedBugs([]);
     } else {
-      setCases(
-        [...cases, ...removedCases].sort((a, b) => sourceOrder.get(a.id)! - sourceOrder.get(b.id)!),
-      );
+      setCases([...cases, ...removedCases].sort((a, b) => a.sequence - b.sequence));
       setRemovedCases([]);
     }
     setNotice("已撤销删除");
   }
 
   function openView(next: Exclude<WorkbenchView, "cases">) {
+    setEditing(null);
     setViewHistory((history) => (history.at(-1) === next ? history : [...history, next]));
   }
 
@@ -394,7 +395,10 @@ export default function App() {
 
   function revealRecord(record: ListRecord) {
     const targetList = "sourceId" in record ? bugList : caseList;
-    if (appliedModules.length && !appliedModules.includes(record.module)) {
+    if (
+      appliedModules.length &&
+      !appliedModules.includes(moduleKey(record.category, record.module))
+    ) {
       setAppliedModules([]);
       setSelectedModules([]);
     }
@@ -408,14 +412,14 @@ export default function App() {
 
   function convertToBug(testCase: TestCase) {
     if (testCase.status !== "failed") return;
-    const existing = bugs.find(({ sourceId }) => sourceId === testCase.id);
+    const existing = bugs.find(({ sequence }) => sequence === testCase.sequence);
     if (existing) {
       revealRecord(existing);
       return;
     }
     const bug: Bug = {
       ...testCase,
-      id: `BUG-${testCase.id}`,
+      id: `BUG-${String(testCase.sequence + 1).padStart(3, "0")}`,
       sourceId: testCase.id,
       status: "open",
     };
@@ -424,8 +428,64 @@ export default function App() {
     setNotice(`已创建缺陷 ${bug.id}`);
   }
 
+  function startNewCase() {
+    const sequence = nextSequence.current;
+    let number = sequence + 1;
+    let id = `TC-${String(number).padStart(3, "0")}`;
+    while (
+      [...cases, ...removedCases].some((testCase) => testCase.id.toLowerCase() === id.toLowerCase())
+    ) {
+      id = `TC-${String(++number).padStart(3, "0")}`;
+    }
+    setEditing({ initial: emptyTestCase(sequence, id), isNew: true });
+  }
+
+  function saveCase(testCase: TestCase) {
+    if (!editing) return;
+    const { isNew, initial } = editing;
+    const duplicate = [...cases, ...removedCases].some(
+      ({ id, sequence }) =>
+        sequence !== testCase.sequence && id.toLowerCase() === testCase.id.toLowerCase(),
+    );
+    if (duplicate) return "此用例编号已存在，请更换编号。";
+
+    setModuleGroups((groups) =>
+      groups.map((group) =>
+        group.name === testCase.category && !group.modules.includes(testCase.module)
+          ? { ...group, modules: [...group.modules, testCase.module] }
+          : group,
+      ),
+    );
+    setExpandedGroups((groups) => toggleIds(groups, [testCase.category], true));
+    if (isNew) {
+      nextSequence.current++;
+      setCases((previous) => [...previous, testCase]);
+      setAppliedModules([]);
+      setSelectedModules([]);
+      caseList.setQuery("");
+      caseList.setScope("all");
+      goToPage(Math.ceil((cases.length + 1) / pageSize));
+    } else {
+      setCases((previous) =>
+        previous.map((record) => (record.sequence === testCase.sequence ? testCase : record)),
+      );
+      if (initial.id !== testCase.id) {
+        const updateSource = (records: Bug[]) =>
+          records.map((bug) =>
+            bug.sequence === testCase.sequence ? { ...bug, sourceId: testCase.id } : bug,
+          );
+        setBugs(updateSource);
+        setRemovedBugs(updateSource);
+        caseList.setSelectedIds((ids) => ids.map((id) => (id === initial.id ? testCase.id : id)));
+      }
+    }
+    caseList.setActiveId(testCase.id);
+    setEditing(null);
+    setNotice(isNew ? "已新增用例" : "已保存用例");
+  }
+
   function exportRecords() {
-    const columns = Object.keys(csvColumns) as (keyof TestCase)[];
+    const columns = Object.keys(csvColumns) as (keyof typeof csvColumns)[];
     downloadCsv(showBugs ? "缺陷单.csv" : "测试用例.csv", [
       [
         ...columns.map((key) => (showBugs && key === "title" ? "缺陷标题" : csvColumns[key])),
@@ -569,12 +629,10 @@ export default function App() {
                 type="button"
                 className="all-modules"
                 onClick={() =>
-                  setSelectedModules(
-                    selectedModules.length === moduleNames.length ? [] : moduleNames,
-                  )
+                  setSelectedModules(selectedModules.length === moduleKeys.length ? [] : moduleKeys)
                 }
               >
-                {selectedModules.length === moduleNames.length ? "取消全选" : "全选"}
+                {selectedModules.length === moduleKeys.length ? "取消全选" : "全选"}
               </button>
             </div>
             <label className="module-search">
@@ -595,7 +653,9 @@ export default function App() {
                 goToPage(1);
                 setActiveId(
                   records.find(
-                    (item) => !selectedModules.length || selectedModules.includes(item.module),
+                    (item) =>
+                      !selectedModules.length ||
+                      selectedModules.includes(moduleKey(item.category, item.module)),
                   )?.id ?? null,
                 );
               }}
@@ -612,10 +672,11 @@ export default function App() {
                   : modules.filter((module) => module.toLowerCase().includes(query));
                 if (!matchesGroup && !matchingModules.length) return null;
                 const expanded = expandedGroups.includes(name);
-                const selectedCount = modules.filter((module) =>
-                  selectedModules.includes(module),
+                const groupKeys = modules.map((module) => moduleKey(name, module));
+                const selectedCount = groupKeys.filter((key) =>
+                  selectedModules.includes(key),
                 ).length;
-                const count = records.filter(({ module }) => modules.includes(module)).length;
+                const count = records.filter(({ category }) => category === name).length;
                 const groupId = `case-module-group-${index}`;
                 return (
                   <div className="module-group" key={name}>
@@ -632,7 +693,7 @@ export default function App() {
                         }}
                         onChange={(event) =>
                           setSelectedModules(
-                            toggleIds(selectedModules, modules, event.target.checked),
+                            toggleIds(selectedModules, groupKeys, event.target.checked),
                           )
                         }
                       />
@@ -656,16 +717,24 @@ export default function App() {
                           <label title={module}>
                             <input
                               type="checkbox"
-                              checked={selectedModules.includes(module)}
+                              checked={selectedModules.includes(moduleKey(name, module))}
                               onChange={(event) =>
                                 setSelectedModules(
-                                  toggleIds(selectedModules, [module], event.target.checked),
+                                  toggleIds(
+                                    selectedModules,
+                                    [moduleKey(name, module)],
+                                    event.target.checked,
+                                  ),
                                 )
                               }
                             />
                             <span>{module}</span>
                             <span className="module-count">
-                              {records.filter((record) => record.module === module).length}
+                              {
+                                records.filter(
+                                  (record) => record.category === name && record.module === module,
+                                ).length
+                              }
                             </span>
                           </label>
                         </div>
@@ -782,6 +851,18 @@ export default function App() {
               <kbd>/</kbd>
             </label>
             <div className="tools">
+              {showCases && (
+                <button
+                  type="button"
+                  className="add-case"
+                  onClick={startNewCase}
+                  title="新增用例"
+                  aria-label="新增用例"
+                >
+                  <Icon name="add" />
+                  <span>新增用例</span>
+                </button>
+              )}
               <IconButton
                 icon="undo"
                 label="撤销删除"
@@ -803,7 +884,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`panels ${active ? "has-details" : ""}`}>
+          <div className={`panels ${active || (showCases && editing) ? "has-details" : ""}`}>
             <section className="cases" aria-label={`${itemName}列表`}>
               <div className="case-header case-grid">
                 <input
@@ -823,7 +904,10 @@ export default function App() {
                   <div
                     key={testCase.id}
                     className={`case-row case-grid ${activeId === testCase.id ? "active" : ""}`}
-                    onClick={() => setActiveId(testCase.id)}
+                    onClick={() => {
+                      setEditing(null);
+                      setActiveId(testCase.id);
+                    }}
                   >
                     <input
                       type="checkbox"
@@ -920,126 +1004,154 @@ export default function App() {
               </footer>
             </section>
 
-            {active && (
-              <section className="details" aria-label={`${itemName}详情`}>
-                <div className="detail-title">
-                  <IconButton
-                    icon="copy"
-                    label={`复制${itemName}信息`}
-                    onClick={() => void copyRecord(active)}
-                  />
-                  <span>{active.id}</span>
-                  <h2>{active.title}</h2>
-                  <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
-                </div>
-                <div className="detail-meta">
-                  <div className={`status-control ${active.status}`}>
-                    <select
-                      aria-label={`${itemName}状态`}
-                      value={active.status}
-                      onChange={(event) => {
-                        if ("sourceId" in active)
-                          changeBugStatus(active.id, event.target.value as BugStatus);
-                        else changeStatus(active.id, event.target.value as Status);
-                      }}
-                    >
-                      {statusOptions.map(([value, label]) => (
-                        <option value={value} key={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <Icon name="down" />
+            {showCases && editing ? (
+              <CaseEditor
+                key={editing.initial.sequence}
+                initial={editing.initial}
+                isNew={editing.isNew}
+                moduleGroups={moduleGroups}
+                onCancel={() => setEditing(null)}
+                onSave={saveCase}
+              />
+            ) : (
+              active && (
+                <section className="details" aria-label={`${itemName}详情`}>
+                  <div className="detail-title">
+                    <IconButton
+                      icon="copy"
+                      label={`复制${itemName}信息`}
+                      onClick={() => void copyRecord(active)}
+                    />
+                    <span>{active.id}</span>
+                    <h2>{active.title}</h2>
+                    <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
                   </div>
-                  {active.priority && (
-                    <span className="priority" title={`优先级 ${active.priority}`}>
-                      {active.priority}
-                    </span>
-                  )}
-                  {active.date && <span title="测试日期">{active.date}</span>}
-                  {active.version && <span title="版本号">{active.version}</span>}
-                </div>
-                <div className="detail-content" key={active.id}>
-                  {showCases && <CasePrototypePath caseId={active.id} onOpenPage={openPrototype} />}
-                  {showCases && <CaseApiChain caseId={active.id} onOpenOperation={openApiDocs} />}
-                  {"sourceId" in active && (
-                    <section className="case-field">
-                      <h3>来源用例</h3>
-                      <div className="case-field-value bug-source">
-                        {cases.some(({ id }) => id === active.sourceId) ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const source = cases.find(({ id }) => id === active.sourceId);
-                              if (source) revealRecord(source);
-                            }}
-                          >
-                            {active.sourceId}
-                          </button>
-                        ) : (
-                          <span>{active.sourceId}</span>
-                        )}
-                        <span className="case-status failed">失败时转入</span>
-                      </div>
-                    </section>
-                  )}
-                  {(
-                    [
-                      ["所属模块", active.module],
-                      ["前置条件", active.precondition],
-                      ["操作步骤", active.steps],
-                      ["预期结果", active.expected],
-                      ["原始测试结果", active.result],
-                      ["备注", active.notes],
-                    ] as const
-                  )
-                    .filter(([label, value]) => label !== "备注" || value)
-                    .map(([label, value]) => (
-                      <section className="case-field" key={label}>
-                        <h3>{label}</h3>
-                        <p className="case-field-value">{value || "—"}</p>
+                  <div className="detail-meta">
+                    <div className={`status-control ${active.status}`}>
+                      <select
+                        aria-label={`${itemName}状态`}
+                        value={active.status}
+                        onChange={(event) => {
+                          if ("sourceId" in active)
+                            changeBugStatus(active.id, event.target.value as BugStatus);
+                          else changeStatus(active.id, event.target.value as Status);
+                        }}
+                      >
+                        {statusOptions.map(([value, label]) => (
+                          <option value={value} key={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="down" />
+                    </div>
+                    {active.priority && (
+                      <span className="priority" title={`优先级 ${active.priority}`}>
+                        {active.priority}
+                      </span>
+                    )}
+                    {active.date && <span title="测试日期">{active.date}</span>}
+                    {active.version && <span title="版本号">{active.version}</span>}
+                  </div>
+                  <div className="detail-content" key={active.id}>
+                    {showCases && (
+                      <CasePrototypePath entry={active.prototypePath} onOpenPage={openPrototype} />
+                    )}
+                    {showCases && (
+                      <CaseApiChain stages={active.apiChain} onOpenOperation={openApiDocs} />
+                    )}
+                    {"sourceId" in active && (
+                      <section className="case-field">
+                        <h3>来源用例</h3>
+                        <div className="case-field-value bug-source">
+                          {cases.some(({ sequence }) => sequence === active.sequence) ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const source = cases.find(
+                                  ({ sequence }) => sequence === active.sequence,
+                                );
+                                if (source) revealRecord(source);
+                              }}
+                            >
+                              {active.sourceId}
+                            </button>
+                          ) : (
+                            <span>{active.sourceId}</span>
+                          )}
+                          <span className="case-status failed">失败时转入</span>
+                        </div>
                       </section>
-                    ))}
-                </div>
-                <footer className="detail-footer">
-                  <IconButton
-                    icon="copy"
-                    label={`复制${itemName}信息`}
-                    onClick={() => void copyRecord(active)}
-                  />
-                  <IconButton
-                    icon="trash"
-                    className="danger"
-                    label={`删除当前${itemName}`}
-                    onClick={() => removeRecords([active.id])}
-                  />
-                  {linkedBug ? (
-                    <button
-                      type="button"
-                      className="convert-bug"
-                      onClick={() => revealRecord(linkedBug)}
-                    >
-                      <Icon name="bug" />
-                      查看缺陷
-                    </button>
-                  ) : (
-                    active.status === "failed" && (
+                    )}
+                    {(
+                      [
+                        ["所属模块", `${active.category} / ${active.module}`],
+                        ["前置条件", active.precondition],
+                        ["操作步骤", active.steps],
+                        ["预期结果", active.expected],
+                        ["原始测试结果", active.result],
+                        ["备注", active.notes],
+                      ] as const
+                    )
+                      .filter(([label, value]) => label !== "备注" || value)
+                      .map(([label, value]) => (
+                        <section className="case-field" key={label}>
+                          <h3>{label}</h3>
+                          <p className="case-field-value">{value || "—"}</p>
+                        </section>
+                      ))}
+                  </div>
+                  <footer className="detail-footer">
+                    <IconButton
+                      icon="copy"
+                      label={`复制${itemName}信息`}
+                      onClick={() => void copyRecord(active)}
+                    />
+                    <IconButton
+                      icon="trash"
+                      className="danger"
+                      label={`删除当前${itemName}`}
+                      onClick={() => removeRecords([active.id])}
+                    />
+                    {!("sourceId" in active) && (
+                      <IconButton
+                        icon="edit"
+                        label="编辑用例"
+                        onClick={() => setEditing({ initial: active, isNew: false })}
+                      />
+                    )}
+                    {linkedBug ? (
                       <button
                         type="button"
                         className="convert-bug"
-                        onClick={() => convertToBug(active)}
+                        onClick={() => revealRecord(linkedBug)}
                       >
                         <Icon name="bug" />
-                        转为缺陷
+                        查看缺陷
                       </button>
-                    )
-                  )}
-                  <button type="button" className="close-detail" onClick={() => setActiveId(null)}>
-                    <Icon name="close" />
-                    关闭
-                  </button>
-                </footer>
-              </section>
+                    ) : (
+                      active.status === "failed" && (
+                        <button
+                          type="button"
+                          className="convert-bug"
+                          onClick={() => convertToBug(active)}
+                        >
+                          <Icon name="bug" />
+                          转为缺陷
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      className="close-detail"
+                      onClick={() => setActiveId(null)}
+                    >
+                      <Icon name="close" />
+                      关闭
+                    </button>
+                  </footer>
+                </section>
+              )
             )}
           </div>
         </main>

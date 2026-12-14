@@ -1,4 +1,4 @@
-type Stage = { label: string; operations: string[]; note?: string };
+export type Stage = { label: string; operations: string[]; note?: string };
 
 function stage(label: string, operations: string[], note?: string): Stage {
   return { label, operations, note };

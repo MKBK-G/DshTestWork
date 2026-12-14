@@ -501,6 +501,128 @@ input::placeholder {
   width: 14rem;
   height: 14rem;
 }
+.add-case {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rem;
+  padding: 0 8rem;
+  border-radius: 5rem;
+  background: #e9edfc;
+  color: #4657be;
+  white-space: nowrap;
+}
+.add-case:hover {
+  background: #dfe5fb;
+}
+.add-case svg {
+  width: 15rem;
+  height: 15rem;
+  flex: none;
+}
+.case-editor-heading {
+  display: flex;
+  align-items: center;
+  gap: 8rem;
+  flex: none;
+  padding: 10rem 14rem;
+  border-bottom: 1px solid var(--line);
+}
+.case-editor-heading h2 {
+  font-size: 16rem;
+  font-weight: 700;
+}
+.case-editor-heading span {
+  color: #6f7788;
+  font-size: 12rem;
+}
+.case-editor-body {
+  display: grid;
+  align-content: start;
+  gap: 9rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12rem 14rem;
+}
+.case-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8rem;
+}
+.case-editor-wide {
+  grid-column: 1 / -1;
+}
+.case-editor label {
+  display: grid;
+  min-width: 0;
+  gap: 3rem;
+  color: #535d72;
+  font-size: 12rem;
+  font-weight: 600;
+}
+.case-editor :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 5rem 7rem;
+  border: 1px solid #dfe3ef;
+  border-radius: 4rem;
+  color: #252d3e;
+  background: #fff;
+  font-weight: 400;
+}
+.case-editor textarea {
+  resize: vertical;
+}
+.case-editor-section {
+  padding: 6rem 8rem;
+  border: 1px solid #e4e8f5;
+  border-radius: 5rem;
+  background: #f8f9fd;
+}
+.case-editor-section summary {
+  color: #40548b;
+  font-weight: 650;
+  cursor: pointer;
+}
+.case-editor-section fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 6rem;
+  margin: 6rem 0;
+  padding: 7rem;
+  border: 1px solid #e4e8f5;
+  border-radius: 4rem;
+}
+.case-editor-section legend {
+  color: #566587;
+  font-size: 12rem;
+}
+.case-editor-section > button {
+  margin: 6rem 0;
+}
+.case-editor-remove {
+  justify-self: end;
+  color: #a5364c;
+  font-size: 12rem;
+}
+.case-editor-remove:hover {
+  text-decoration: underline;
+}
+.case-editor-footer {
+  flex: none;
+  padding: 7rem 14rem;
+  border-top: 1px solid var(--line);
+}
+.case-editor-footer p {
+  margin-bottom: 5rem;
+  color: #a5364c;
+  font-size: 12rem;
+}
+.case-editor-footer div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7rem;
+}
 
 .panels {
   display: grid;
@@ -1304,6 +1426,9 @@ input::placeholder {
   }
   .tools {
     gap: 3rem;
+  }
+  .add-case span {
+    display: none;
   }
   .tools .icon-button {
     width: 25rem;

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { downloadCsv } from "./download-csv";
+import type { ModuleGroup, TestCase } from "./test-case-model";
 
-type ReportCase = { module: string; status: "passed" | "failed" | "running" };
-type ModuleGroup = { name: string; modules: readonly string[] };
+type ReportCase = Pick<TestCase, "category" | "module" | "status">;
 
 function progress(cases: ReportCase[]) {
   const totals = { passed: 0, failed: 0, running: 0 };
@@ -36,7 +36,7 @@ export default function TestReport({
   const [expandedGroups, setExpandedGroups] = useState(["冒烟场景"]);
   const totals = progress(cases);
   const groups = moduleGroups.map(({ name, modules }) => {
-    const groupCases = cases.filter(({ module }) => modules.includes(module));
+    const groupCases = cases.filter(({ category }) => category === name);
     return {
       name,
       cases: groupCases,

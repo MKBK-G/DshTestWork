@@ -40,7 +40,9 @@ const pages = {
   mail: ["运营端 / 平台管理 / 邮件记录", "运营后台/4平台管理-邮件记录.html"],
 } as const;
 
-function step(page: keyof typeof pages, action: string) {
+type PrototypeStep = { title: string; path: string; action: string };
+
+function step(page: keyof typeof pages, action: string): PrototypeStep {
   const [title, path] = pages[page];
   return { title, path, action };
 }
@@ -54,10 +56,9 @@ const generationChecks = [
   step("reconcile", "选择对应云厂商及账期 → 核对已同步账单（适用时）"),
 ];
 
-export const casePrototypePaths: Record<
-  string,
-  { steps: ReturnType<typeof step>[]; note?: string }
-> = {
+export type PrototypePath = { steps: PrototypeStep[]; note?: string };
+
+export const casePrototypePaths: Record<string, PrototypePath> = {
   "SMK-01": {
     steps: [
       step("portal", "点击页头「登录」"),
