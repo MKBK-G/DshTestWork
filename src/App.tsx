@@ -167,6 +167,8 @@ const csvColumns = {
   notes: "备注",
 } satisfies Record<keyof TestCase, string>;
 
+type WorkbenchView = "cases" | "docs" | "prototype" | "settings";
+
 export default function App() {
   const [cases, setCases] = useState(workbenchCases);
   const [removed, setRemoved] = useState<TestCase[]>([]);
@@ -181,7 +183,8 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
-  const [view, setView] = useState<"cases" | "docs" | "prototype" | "settings">("cases");
+  const [viewHistory, setViewHistory] = useState<WorkbenchView[]>(["cases"]);
+  const view = viewHistory.at(-1) ?? "cases";
   const showCases = view === "cases";
   const showDocs = view === "docs";
   const [notice, setNotice] = useState("");
@@ -269,8 +272,12 @@ export default function App() {
     setNotice("已撤销删除");
   }
 
+  function openView(next: Exclude<WorkbenchView, "cases">) {
+    setViewHistory((history) => (history.at(-1) === next ? history : [...history, next]));
+  }
+
   function openSettings() {
-    setView("settings");
+    openView("settings");
   }
 
   function changeStatus(id: string, status: Status) {
@@ -366,7 +373,7 @@ export default function App() {
             className={showCases ? "rail-current" : undefined}
             onClick={() => {
               if (!showCases) {
-                setView("cases");
+                setViewHistory(["cases"]);
                 return;
               }
               setShowModules(true);
@@ -379,7 +386,7 @@ export default function App() {
             icon="book"
             label="接口文档"
             className={showDocs ? "rail-current" : undefined}
-            onClick={() => setView("docs")}
+            onClick={() => openView("docs")}
           />
           <IconButton
             icon="settings"
@@ -391,14 +398,21 @@ export default function App() {
             icon="prototype"
             label="原型图"
             className={view === "prototype" ? "rail-current" : undefined}
-            onClick={() => setView("prototype")}
+            onClick={() => openView("prototype")}
           />
-          {showCases && (
+          {showCases ? (
             <IconButton
               icon={showModules ? "back" : "right"}
               label={showModules ? "收起模块面板" : "展开模块面板"}
-              className="rail-back"
+              className="rail-back rail-module-toggle"
               onClick={() => setShowModules(!showModules)}
+            />
+          ) : (
+            <IconButton
+              icon="back"
+              label="返回上一页"
+              className="rail-back"
+              onClick={() => setViewHistory((history) => history.slice(0, -1))}
             />
           )}
         </nav>

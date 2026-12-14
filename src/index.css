@@ -1076,7 +1076,7 @@ input::placeholder {
   .modules {
     display: none;
   }
-  .rail .rail-back {
+  .rail .rail-module-toggle {
     display: none;
   }
   .topbar {
