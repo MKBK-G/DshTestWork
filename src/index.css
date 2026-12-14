@@ -836,6 +836,22 @@ input::placeholder {
   color: #697285;
   font-size: 11rem;
 }
+.case-prototype-page-link {
+  color: #40548b;
+  font-weight: 600;
+  text-align: left;
+}
+.case-prototype-page-link:hover {
+  text-decoration: underline;
+}
+.case-prototype-action {
+  margin-top: 2rem;
+  color: #4d5565;
+  overflow-wrap: anywhere;
+}
+.case-prototype-note {
+  margin: 10rem 0 0;
+}
 .case-field-value {
   padding: 7rem 12rem;
   background: #fafbfc;

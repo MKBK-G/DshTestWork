@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
+import CasePrototypePath from "./CasePrototypePath";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
 import { downloadCsv } from "./download-csv";
@@ -222,6 +223,7 @@ export default function App() {
   const [showModules, setShowModules] = useState(true);
   const [viewHistory, setViewHistory] = useState<WorkbenchView[]>(["cases"]);
   const [docOperation, setDocOperation] = useState<string>();
+  const [prototypePage, setPrototypePage] = useState<string>();
   const view = viewHistory.at(-1) ?? "cases";
   const showCases = view === "cases";
   const showBugs = view === "bugs";
@@ -250,7 +252,14 @@ export default function App() {
     view === "website"
       ? { title: "网页", url: settings.baseUrl, addressLabel: "接口基础地址" }
       : view === "prototype"
-        ? { title: "原型图", url: settings.prototypeUrl, addressLabel: "原型图地址" }
+        ? {
+            title: "原型图",
+            url:
+              prototypePage && settings.prototypeUrl
+                ? new URL(prototypePage, settings.prototypeUrl).href
+                : settings.prototypeUrl,
+            addressLabel: "原型图地址",
+          }
         : null;
   const searchRef = useRef<HTMLInputElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
@@ -360,6 +369,11 @@ export default function App() {
   function openApiDocs(operation?: string) {
     setDocOperation(operation);
     openView("docs");
+  }
+
+  function openPrototype(page?: string) {
+    setPrototypePage(page);
+    openView("prototype");
   }
 
   function openSettings() {
@@ -507,7 +521,7 @@ export default function App() {
             icon="prototype"
             label="原型图"
             className={view === "prototype" ? "rail-current" : undefined}
-            onClick={() => openView("prototype")}
+            onClick={() => openPrototype()}
           />
           <IconButton
             icon="website"
@@ -946,6 +960,7 @@ export default function App() {
                   {active.version && <span title="版本号">{active.version}</span>}
                 </div>
                 <div className="detail-content" key={active.id}>
+                  {showCases && <CasePrototypePath caseId={active.id} onOpenPage={openPrototype} />}
                   {showCases && <CaseApiChain caseId={active.id} onOpenOperation={openApiDocs} />}
                   {"sourceId" in active && (
                     <section className="case-field">
