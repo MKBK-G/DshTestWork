@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import ApiReference, { apiOperationCount } from "./ApiReference";
 import initialCases from "./test-cases.json";
 
 const icons = {
@@ -178,6 +179,7 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
+  const [showDocs, setShowDocs] = useState(false);
   const [notice, setNotice] = useState("");
   const [settings, setSettings] = useState({ environment: "测试环境", baseUrl: "", docsUrl: "" });
   const [settingsError, setSettingsError] = useState("");
@@ -189,6 +191,7 @@ export default function App() {
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (
+        !showDocs &&
         event.key === "/" &&
         !(
           event.target instanceof HTMLElement &&
@@ -201,7 +204,7 @@ export default function App() {
     }
     document.addEventListener("keydown", focusSearch);
     return () => document.removeEventListener("keydown", focusSearch);
-  }, []);
+  }, [showDocs]);
 
   useEffect(() => {
     if (!notice) return;
@@ -345,7 +348,8 @@ export default function App() {
           </button>
           <strong>数据</strong>
           <div className="product-value">
-            测试用例.xls<span>· {cases.length} 条</span>
+            {showDocs ? "默认模块.swagger.json" : "测试用例.xls"}
+            <span>· {showDocs ? apiOperationCount : cases.length} 条</span>
             <Icon name="down" />
           </div>
           <IconButton
@@ -363,7 +367,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className={`workspace ${showModules ? "" : "hide-modules"}`}>
+      <div className={`workspace ${showModules && !showDocs ? "" : "hide-modules"}`}>
         <nav className="rail" aria-label="工作台侧栏">
           <div className="rail-inbox">
             <IconButton icon="inbox" label="通知" onClick={() => setNotice("暂无新通知")} />
@@ -372,38 +376,36 @@ export default function App() {
           <IconButton
             icon="file"
             label="测试用例"
-            className="rail-current"
+            className={showDocs ? undefined : "rail-current"}
             onClick={() => {
+              if (showDocs) {
+                setShowDocs(false);
+                return;
+              }
               setShowModules(true);
               setScope("all");
               goToPage(1);
             }}
           />
           <IconButton icon="bug" label="缺陷" onClick={() => setNotice("暂无关联缺陷")} />
-          {settings.docsUrl ? (
-            <a
-              className="icon-button"
-              href={settings.docsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="在新标签页打开接口文档"
-              title="接口文档"
-            >
-              <Icon name="book" />
-            </a>
-          ) : (
-            <IconButton icon="book" label="配置接口文档" onClick={openSettings} />
-          )}
-          <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
           <IconButton
-            icon={showModules ? "back" : "right"}
-            label={showModules ? "收起模块面板" : "展开模块面板"}
-            className="rail-back"
-            onClick={() => setShowModules(!showModules)}
+            icon="book"
+            label="接口文档"
+            className={showDocs ? "rail-current" : undefined}
+            onClick={() => setShowDocs(true)}
           />
+          <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
+          {!showDocs && (
+            <IconButton
+              icon={showModules ? "back" : "right"}
+              label={showModules ? "收起模块面板" : "展开模块面板"}
+              className="rail-back"
+              onClick={() => setShowModules(!showModules)}
+            />
+          )}
         </nav>
 
-        {showModules && (
+        {showModules && !showDocs && (
           <aside className="modules" aria-label="模块">
             <div className="module-heading">
               <Icon name="folder" />
@@ -474,7 +476,8 @@ export default function App() {
           </aside>
         )}
 
-        <main className="main">
+        {showDocs && <ApiReference docsUrl={settings.docsUrl} />}
+        <main className="main" hidden={showDocs}>
           <div className="toolbar">
             <label className="scope">
               <select
@@ -761,7 +764,7 @@ export default function App() {
                 placeholder="https://api.example.com/docs"
                 autoComplete="off"
               />
-              <small>配置后，可从左侧菜单在新标签页打开文档。</small>
+              <small>配置后，可从接口文档页面打开外部文档。</small>
             </label>
             {settingsError && (
               <p className="settings-error" role="alert">
