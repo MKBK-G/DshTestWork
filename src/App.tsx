@@ -672,7 +672,12 @@ export default function App() {
           <ApiReference docsUrl={settings.docsUrl} mockData={parseMockData(settings.mockJson)} />
         )}
         {view === "report" && (
-          <TestReport cases={cases} bugCount={bugs.length} environment={settings.environment} />
+          <TestReport
+            cases={cases}
+            moduleGroups={moduleGroups}
+            bugCount={bugs.length}
+            environment={settings.environment}
+          />
         )}
         {view === "settings" && (
           <SettingsPage

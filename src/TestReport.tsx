@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 type ReportCase = { module: string; status: "passed" | "failed" | "running" };
+type ModuleGroup = { name: string; modules: readonly string[] };
 
 function progress(cases: ReportCase[]) {
   const totals = { passed: 0, failed: 0, running: 0 };
@@ -6,17 +9,31 @@ function progress(cases: ReportCase[]) {
   return totals;
 }
 
+function StatusCells({ cases }: { cases: ReportCase[] }) {
+  const { passed, failed, running } = progress(cases);
+  return (
+    <>
+      <td>{cases.length}</td>
+      <td className="case-status passed">{passed}</td>
+      <td className="case-status failed">{failed}</td>
+      <td className="case-status running">{running}</td>
+    </>
+  );
+}
+
 export default function TestReport({
   cases,
+  moduleGroups,
   bugCount,
   environment,
 }: {
   cases: ReportCase[];
+  moduleGroups: readonly ModuleGroup[];
   bugCount: number;
   environment: string;
 }) {
+  const [expandedGroups, setExpandedGroups] = useState(["冒烟场景"]);
   const totals = progress(cases);
-  const modules = [...new Set(cases.map(({ module }) => module))];
   const summary = [
     { label: "用例总数", value: cases.length, style: "" },
     { label: "通过", value: totals.passed, style: "passed" },
@@ -56,28 +73,49 @@ export default function TestReport({
                   <th scope="col">运行中</th>
                 </tr>
               </thead>
-              <tbody>
-                {modules.map((module) => {
-                  const rows = cases.filter((testCase) => testCase.module === module);
-                  const { passed, failed, running } = progress(rows);
-                  return (
-                    <tr key={module}>
-                      <th scope="row">{module}</th>
-                      <td>{rows.length}</td>
-                      <td className="case-status passed">{passed}</td>
-                      <td className="case-status failed">{failed}</td>
-                      <td className="case-status running">{running}</td>
+              {moduleGroups.map(({ name, modules }) => {
+                const expanded = expandedGroups.includes(name);
+                const groupCases = cases.filter(({ module }) => modules.includes(module));
+                return (
+                  <tbody key={name}>
+                    <tr className="report-group">
+                      <th scope="row">
+                        {modules.length ? (
+                          <button
+                            type="button"
+                            className="report-group-toggle"
+                            aria-expanded={expanded}
+                            onClick={() =>
+                              setExpandedGroups((groups) =>
+                                expanded
+                                  ? groups.filter((group) => group !== name)
+                                  : [...groups, name],
+                              )
+                            }
+                          >
+                            <svg viewBox="0 0 12 12" aria-hidden="true">
+                              <path d="m4 2 4 4-4 4" />
+                            </svg>
+                            {name}
+                          </button>
+                        ) : (
+                          <span className="report-group-label">{name}</span>
+                        )}
+                      </th>
+                      <StatusCells cases={groupCases} />
                     </tr>
-                  );
-                })}
-                {!modules.length && (
-                  <tr>
-                    <td colSpan={5} className="empty">
-                      暂无测试用例
-                    </td>
-                  </tr>
-                )}
-              </tbody>
+                    {expanded &&
+                      modules.map((module) => (
+                        <tr className="report-submodule" key={module}>
+                          <th scope="row">{module}</th>
+                          <StatusCells
+                            cases={groupCases.filter((testCase) => testCase.module === module)}
+                          />
+                        </tr>
+                      ))}
+                  </tbody>
+                );
+              })}
             </table>
           </div>
         </section>
