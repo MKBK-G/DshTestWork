@@ -150,6 +150,13 @@ function isWebAddress(value: string) {
   }
 }
 const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
+const moduleGroups = [
+  { name: "运营端", modules: [] },
+  { name: "企业端", modules: [] },
+  { name: "政府端", modules: [] },
+  { name: "冒烟场景", modules: moduleNames },
+  { name: "回归场景", modules: [] },
+];
 const sourceOrder = new Map(initialCases.map(({ id }, index) => [id, index]));
 const csvColumns = {
   module: "模块",
@@ -174,6 +181,7 @@ export default function App() {
   const [appliedModules, setAppliedModules] = useState<string[]>([]);
   const [selectedCases, setSelectedCases] = useState<string[]>([]);
   const [moduleQuery, setModuleQuery] = useState("");
+  const [expandedGroups, setExpandedGroups] = useState(["冒烟场景"]);
   const [caseQuery, setCaseQuery] = useState("");
   const [scope, setScope] = useState("all");
   const [page, setPage] = useState(1);
@@ -248,6 +256,7 @@ export default function App() {
     setSelectedModules([]);
     setAppliedModules([]);
     setModuleQuery("");
+    setExpandedGroups(["冒烟场景"]);
     goToPage(1);
   }
 
@@ -429,7 +438,7 @@ export default function App() {
               <input
                 value={moduleQuery}
                 onChange={(event) => setModuleQuery(event.target.value)}
-                placeholder="搜索模块名称"
+                placeholder="搜索分类或模块"
                 aria-label="搜索模块"
               />
             </label>
@@ -451,27 +460,78 @@ export default function App() {
               拉取所选模块
             </button>
             <div className="module-tree">
-              {moduleNames
-                .filter((name) => name.toLowerCase().includes(moduleQuery.trim().toLowerCase()))
-                .map((name) => (
-                  <div className="module-row" key={name}>
-                    <label title={name}>
-                      <input
-                        type="checkbox"
-                        checked={selectedModules.includes(name)}
-                        onChange={(event) =>
-                          setSelectedModules(
-                            toggleIds(selectedModules, [name], event.target.checked),
-                          )
+              {moduleGroups.map(({ name, modules }, index) => {
+                const query = moduleQuery.trim().toLowerCase();
+                const matchesGroup = name.toLowerCase().includes(query);
+                const matchingModules = matchesGroup
+                  ? modules
+                  : modules.filter((module) => module.toLowerCase().includes(query));
+                if (!matchesGroup && !matchingModules.length) return null;
+                const expanded = expandedGroups.includes(name);
+                const selectedCount = modules.filter((module) =>
+                  selectedModules.includes(module),
+                ).length;
+                const count = cases.filter(({ module }) => modules.includes(module)).length;
+                const groupId = `case-module-group-${index}`;
+                return (
+                  <div className="module-group" key={name}>
+                    <div className="module-group-heading">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={groupId}
+                        onClick={() =>
+                          setExpandedGroups(toggleIds(expandedGroups, [name], !expanded))
                         }
-                      />
-                      <span>{name}</span>
-                      <span className="module-count">
-                        {cases.filter(({ module }) => module === name).length}
-                      </span>
-                    </label>
+                      >
+                        <Icon name={expanded ? "down" : "right"} />
+                        <Icon name="folder" />
+                        <span>{name}</span>
+                        <span className={`module-count${count ? "" : " is-empty"}`}>{count}</span>
+                      </button>
+                      {modules.length > 0 && (
+                        <input
+                          type="checkbox"
+                          aria-label={`选择${name}的全部模块`}
+                          checked={selectedCount === modules.length}
+                          ref={(node) => {
+                            if (node)
+                              node.indeterminate =
+                                selectedCount > 0 && selectedCount < modules.length;
+                          }}
+                          onChange={(event) =>
+                            setSelectedModules(
+                              toggleIds(selectedModules, modules, event.target.checked),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                    <div id={groupId} className="module-children" hidden={!expanded}>
+                      {matchingModules.map((module) => (
+                        <div className="module-row" key={module}>
+                          <label title={module}>
+                            <input
+                              type="checkbox"
+                              checked={selectedModules.includes(module)}
+                              onChange={(event) =>
+                                setSelectedModules(
+                                  toggleIds(selectedModules, [module], event.target.checked),
+                                )
+                              }
+                            />
+                            <span>{module}</span>
+                            <span className="module-count">
+                              {cases.filter((testCase) => testCase.module === module).length}
+                            </span>
+                          </label>
+                        </div>
+                      ))}
+                      {!matchingModules.length && <p className="module-group-empty">暂无用例</p>}
+                    </div>
                   </div>
-                ))}
+                );
+              })}
             </div>
           </aside>
         )}

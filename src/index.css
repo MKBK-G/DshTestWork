@@ -310,6 +310,53 @@ input::placeholder {
   min-height: 0;
   overflow: auto;
 }
+.module-group-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  align-items: center;
+  gap: 7rem;
+  padding: 0 8rem 0 2rem;
+  min-height: 31rem;
+}
+.module-group-heading:hover {
+  background: #f7f8fc;
+}
+.module-group-heading button {
+  display: flex;
+  align-items: center;
+  gap: 6rem;
+  min-height: 31rem;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.module-group-heading svg {
+  flex: none;
+  width: 14rem;
+  height: 14rem;
+  color: #64708a;
+}
+.module-group-heading svg:first-child {
+  width: 11rem;
+}
+.module-group-heading .is-empty {
+  background: #f3f4f7;
+  color: #747d90;
+}
+.module-group-heading input:indeterminate {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.module-group-heading input:indeterminate::after {
+  content: "";
+  width: 7rem;
+  border-top: 1.5rem solid white;
+}
+.module-group-empty {
+  padding: 3rem 0 7rem 26rem;
+  color: #747d90;
+  font-size: 12rem;
+}
 .module-row {
   display: flex;
   position: relative;
