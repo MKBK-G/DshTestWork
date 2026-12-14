@@ -859,7 +859,8 @@ input::placeholder {
   color: var(--accent);
 }
 
-.settings-page {
+.settings-page,
+.report-page {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -870,7 +871,8 @@ input::placeholder {
   background: #fff;
   box-shadow: var(--shadow);
 }
-.settings-heading {
+.settings-heading,
+.report-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -879,19 +881,92 @@ input::placeholder {
   padding: 13rem 20rem;
   border-bottom: 1px solid var(--line);
 }
-.settings-heading h2 {
+.settings-heading h2,
+.report-heading h2 {
   font-size: 21rem;
   font-weight: 700;
 }
 .settings-heading p,
+.report-heading p,
 .settings-section p,
 .settings-fields small,
 .settings-actions p {
   color: #6f7788;
   font-size: 12rem;
 }
-.settings-heading p {
+.settings-heading p,
+.report-heading p {
   margin-top: 2rem;
+}
+.report-content {
+  display: grid;
+  align-content: start;
+  gap: 14rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16rem 20rem;
+  background: #f7f8fb;
+}
+.report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 105rem), 1fr));
+  gap: 10rem;
+}
+.report-metric,
+.report-breakdown {
+  min-width: 0;
+  border: 1px solid #e9ebf3;
+  border-radius: 8rem;
+  background: #fff;
+}
+.report-metric {
+  padding: 11rem 14rem;
+}
+.report-metric dt {
+  color: #687289;
+  font-size: 12rem;
+}
+.report-metric dd {
+  margin-top: 4rem;
+  font-size: 24rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.report-breakdown {
+  overflow: hidden;
+}
+.report-breakdown h3 {
+  padding: 10rem 14rem;
+  font-size: 15rem;
+  font-weight: 700;
+}
+.report-table-wrap {
+  overflow-x: auto;
+}
+.report-table {
+  width: 100%;
+  min-width: 370rem;
+  font-size: 13rem;
+}
+.report-table thead {
+  background: #f5f6fa;
+}
+.report-table th,
+.report-table td {
+  padding: 8rem 14rem;
+  border-top: 1px solid #edf0f5;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.report-table th:first-child {
+  text-align: left;
+}
+.report-table tbody th {
+  font-weight: 500;
+}
+.report-table td.empty {
+  text-align: center;
 }
 .settings-form {
   display: flex;

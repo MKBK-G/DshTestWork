@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
+import TestReport from "./TestReport";
 import initialCases from "./test-cases.json";
 
 const icons = {
@@ -39,6 +40,12 @@ const icons = {
       <circle cx="12" cy="12" r="9" />
       <ellipse cx="12" cy="12" rx="4" ry="9" />
       <path d="M3 12h18" />
+    </>
+  ),
+  report: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 16v-3m4 3V8m4 8v-5" />
     </>
   ),
   back: <path d="M20 12H4m7-7-7 7 7 7" />,
@@ -171,7 +178,7 @@ const csvColumns = {
   notes: "备注",
 } satisfies Record<keyof TestCase, string>;
 
-type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "settings";
+type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "report" | "settings";
 
 function useListState(initialId: string | null) {
   const [activeId, setActiveId] = useState(initialId);
@@ -510,6 +517,12 @@ export default function App() {
             onClick={() => openView("website")}
           />
           <IconButton
+            icon="report"
+            label="测试报告"
+            className={view === "report" ? "rail-current" : undefined}
+            onClick={() => openView("report")}
+          />
+          <IconButton
             icon="settings"
             label="工作台设置"
             className={view === "settings" ? "rail-current" : undefined}
@@ -657,6 +670,9 @@ export default function App() {
 
         {showDocs && (
           <ApiReference docsUrl={settings.docsUrl} mockData={parseMockData(settings.mockJson)} />
+        )}
+        {view === "report" && (
+          <TestReport cases={cases} bugCount={bugs.length} environment={settings.environment} />
         )}
         {view === "settings" && (
           <SettingsPage
