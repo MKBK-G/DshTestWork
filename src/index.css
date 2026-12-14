@@ -312,7 +312,7 @@ input::placeholder {
 }
 .module-group-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 15rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
   align-items: center;
   gap: 7rem;
   padding: 0 8rem 0 2rem;
@@ -342,6 +342,10 @@ input::placeholder {
 .module-group-heading .is-empty {
   background: #f3f4f7;
   color: #747d90;
+}
+.module-group-heading input:disabled {
+  background: #f3f4f7;
+  cursor: not-allowed;
 }
 .module-group-heading input:indeterminate {
   border-color: var(--accent);

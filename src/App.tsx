@@ -495,6 +495,22 @@ export default function App() {
                 return (
                   <div className="module-group" key={name}>
                     <div className="module-group-heading">
+                      <input
+                        type="checkbox"
+                        aria-label={`选择${name}的全部模块`}
+                        disabled={modules.length === 0}
+                        checked={modules.length > 0 && selectedCount === modules.length}
+                        ref={(node) => {
+                          if (node)
+                            node.indeterminate =
+                              selectedCount > 0 && selectedCount < modules.length;
+                        }}
+                        onChange={(event) =>
+                          setSelectedModules(
+                            toggleIds(selectedModules, modules, event.target.checked),
+                          )
+                        }
+                      />
                       <button
                         type="button"
                         aria-expanded={expanded}
@@ -508,23 +524,6 @@ export default function App() {
                         <span>{name}</span>
                         <span className={`module-count${count ? "" : " is-empty"}`}>{count}</span>
                       </button>
-                      {modules.length > 0 && (
-                        <input
-                          type="checkbox"
-                          aria-label={`选择${name}的全部模块`}
-                          checked={selectedCount === modules.length}
-                          ref={(node) => {
-                            if (node)
-                              node.indeterminate =
-                                selectedCount > 0 && selectedCount < modules.length;
-                          }}
-                          onChange={(event) =>
-                            setSelectedModules(
-                              toggleIds(selectedModules, modules, event.target.checked),
-                            )
-                          }
-                        />
-                      )}
                     </div>
                     <div id={groupId} className="module-children" hidden={!expanded}>
                       {matchingModules.map((module) => (
