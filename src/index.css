@@ -915,6 +915,27 @@ input::placeholder {
 .settings-fields label > span {
   font-weight: 600;
 }
+.settings-account {
+  display: grid;
+  gap: 8rem;
+  min-width: 0;
+  padding: 8rem 10rem 10rem;
+  border: 1px solid #e9ebf3;
+  border-radius: 6rem;
+  background: #f9faff;
+}
+.settings-account legend {
+  padding-inline: 4rem;
+  color: #38435e;
+  font-weight: 650;
+}
+.settings-account-environment {
+  padding: 2rem 7rem;
+  border-radius: 4rem;
+  background: #edf0fb;
+  color: #4755a1;
+  font-size: 12rem;
+}
 .settings-fields input,
 .settings-fields select,
 .settings-section textarea {

@@ -1,6 +1,15 @@
 import { useState, type FormEvent } from "react";
 
-const environments = ["开发环境", "测试环境", "预发布环境", "生产环境"];
+const environments = ["开发环境", "测试环境", "预发布环境", "生产环境"] as const;
+const accountRoles = [
+  { id: "operations", name: "运营端" },
+  { id: "enterprise", name: "企业端" },
+  { id: "government", name: "政府端" },
+] as const;
+type Environment = (typeof environments)[number];
+type AccountRole = (typeof accountRoles)[number]["id"];
+type TestAccount = { username: string; password: string };
+const emptyAccount: TestAccount = { username: "", password: "" };
 const addressFields = {
   baseUrl: "接口基础地址",
   prototypeUrl: "原型图地址",
@@ -8,11 +17,12 @@ const addressFields = {
 } as const;
 
 export type WorkbenchSettings = {
-  environment: string;
+  environment: Environment;
   baseUrl: string;
   prototypeUrl: string;
   docsUrl: string;
   mockJson: string;
+  accounts: Partial<Record<Environment, Partial<Record<AccountRole, TestAccount>>>>;
 };
 
 export const defaultSettings: WorkbenchSettings = {
@@ -21,6 +31,7 @@ export const defaultSettings: WorkbenchSettings = {
   prototypeUrl: "https://modelhub.sergyyang.xyz/",
   docsUrl: "",
   mockJson: "{}",
+  accounts: {},
 };
 
 export function parseMockData(json: string): Record<string, unknown> {
@@ -59,10 +70,42 @@ export default function SettingsPage({
 }) {
   const [draft, setDraft] = useState(settings);
   const [error, setError] = useState("");
-  const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
+  const dirty =
+    draft.environment !== settings.environment ||
+    draft.baseUrl !== settings.baseUrl ||
+    draft.docsUrl !== settings.docsUrl ||
+    draft.prototypeUrl !== settings.prototypeUrl ||
+    draft.mockJson !== settings.mockJson ||
+    environments.some((environment) =>
+      accountRoles.some(({ id }) => {
+        const previous = settings.accounts[environment]?.[id] ?? emptyAccount;
+        const current = draft.accounts[environment]?.[id] ?? emptyAccount;
+        return previous.username !== current.username || previous.password !== current.password;
+      }),
+    );
 
-  function update(field: keyof WorkbenchSettings, value: string) {
+  function update<K extends Exclude<keyof WorkbenchSettings, "accounts">>(
+    field: K,
+    value: WorkbenchSettings[K],
+  ) {
     setDraft((previous) => ({ ...previous, [field]: value }));
+    setError("");
+  }
+
+  function updateAccount(role: AccountRole, field: keyof TestAccount, value: string) {
+    setDraft((previous) => {
+      const group = previous.accounts[previous.environment];
+      return {
+        ...previous,
+        accounts: {
+          ...previous.accounts,
+          [previous.environment]: {
+            ...group,
+            [role]: { ...(group?.[role] ?? emptyAccount), [field]: value },
+          },
+        },
+      };
+    });
     setError("");
   }
 
@@ -127,7 +170,7 @@ export default function SettingsPage({
     <main className="settings-page" aria-labelledby="settings-title">
       <header className="settings-heading">
         <h2 id="settings-title">工作台设置</h2>
-        <p>管理测试环境、外部资源和接口 Mock 响应。</p>
+        <p>管理测试环境、三端测试账号、外部资源和接口 Mock 响应。</p>
       </header>
 
       <form className="settings-form" noValidate onSubmit={save}>
@@ -140,7 +183,7 @@ export default function SettingsPage({
                   <span>当前环境</span>
                   <select
                     value={draft.environment}
-                    onChange={(event) => update("environment", event.target.value)}
+                    onChange={(event) => update("environment", event.target.value as Environment)}
                   >
                     {environments.map((environment) => (
                       <option key={environment}>{environment}</option>
@@ -149,6 +192,48 @@ export default function SettingsPage({
                   <small>所选环境会显示在工作台顶部。</small>
                 </label>
                 {address("baseUrl", "https://api.example.com", "记录当前环境的接口基础地址。")}
+              </div>
+            </section>
+
+            <section className="settings-section" aria-labelledby="settings-accounts">
+              <div className="settings-section-heading">
+                <h3 id="settings-accounts">测试账号</h3>
+                <span className="settings-account-environment">{draft.environment}</span>
+              </div>
+              <p>
+                为当前环境分别配置三端账号。密码仅在当前页面会话中保留，不会发送或用于自动登录。
+              </p>
+              <div className="settings-fields">
+                {accountRoles.map(({ id, name }) => {
+                  const account = draft.accounts[draft.environment]?.[id] ?? emptyAccount;
+                  return (
+                    <fieldset className="settings-account" key={`${draft.environment}-${id}`}>
+                      <legend>{name}</legend>
+                      <label>
+                        <span>账号</span>
+                        <input
+                          aria-label={`${name}账号`}
+                          value={account.username}
+                          onChange={(event) => updateAccount(id, "username", event.target.value)}
+                          placeholder="登录名、手机号或邮箱"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </label>
+                      <label>
+                        <span>密码</span>
+                        <input
+                          aria-label={`${name}密码`}
+                          type="password"
+                          value={account.password}
+                          onChange={(event) => updateAccount(id, "password", event.target.value)}
+                          placeholder="输入测试账号密码"
+                          autoComplete="new-password"
+                        />
+                      </label>
+                    </fieldset>
+                  );
+                })}
               </div>
             </section>
 
