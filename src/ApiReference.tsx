@@ -123,7 +123,13 @@ function SchemaView({ schema, ancestry = [] }: { schema: Schema; ancestry?: stri
   );
 }
 
-export default function ApiReference({ docsUrl }: { docsUrl: string }) {
+export default function ApiReference({
+  docsUrl,
+  mockData,
+}: {
+  docsUrl: string;
+  mockData: Record<string, unknown>;
+}) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [method, setMethod] = useState("");
@@ -306,6 +312,14 @@ export default function ApiReference({ docsUrl }: { docsUrl: string }) {
                   </div>
                 ))}
               </section>
+              {Object.hasOwn(mockData, operationId(active)) && (
+                <section className="api-section">
+                  <h4>Mock 响应</h4>
+                  <pre className="api-mock-preview">
+                    {JSON.stringify(mockData[operationId(active)], null, 2)}
+                  </pre>
+                </section>
+              )}
             </>
           ) : (
             <p className="api-empty">调整搜索条件后，选择接口查看详情。</p>

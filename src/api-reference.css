@@ -277,6 +277,15 @@
   border: 1px solid #e9edf4;
   border-radius: 6rem;
 }
+.api-mock-preview {
+  padding: 8rem 10rem;
+  border: 1px solid #e9edf4;
+  border-radius: 6rem;
+  background: #f7f8fc;
+  color: #35415a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 .api-schema {
   margin-top: 3rem;

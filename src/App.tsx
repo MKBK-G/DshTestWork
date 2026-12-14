@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
+import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import initialCases from "./test-cases.json";
 
 const icons = {
@@ -142,20 +143,6 @@ const workbenchCases: TestCase[] = initialCases.map((testCase) => ({
   ...testCase,
   status: testCase.result === "失败" ? "failed" : testCase.result === "通过" ? "passed" : "running",
 }));
-const environments = ["开发环境", "测试环境", "预发布环境", "生产环境"];
-
-function isWebAddress(value: string) {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password
-    );
-  } catch {
-    return false;
-  }
-}
-const prototypeUrl = "https://modelhub.sergyyang.xyz/";
 const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
 const moduleGroups = [
   { name: "运营端", modules: [] },
@@ -194,14 +181,11 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [showModules, setShowModules] = useState(true);
-  const [view, setView] = useState<"cases" | "docs" | "prototype">("cases");
+  const [view, setView] = useState<"cases" | "docs" | "prototype" | "settings">("cases");
   const showCases = view === "cases";
   const showDocs = view === "docs";
   const [notice, setNotice] = useState("");
-  const [settings, setSettings] = useState({ environment: "测试环境", baseUrl: "", docsUrl: "" });
-  const [settingsError, setSettingsError] = useState("");
-  const settingsRef = useRef<HTMLDialogElement>(null);
-  const settingsFormRef = useRef<HTMLFormElement>(null);
+  const [settings, setSettings] = useState(defaultSettings);
   const searchRef = useRef<HTMLInputElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
 
@@ -286,26 +270,7 @@ export default function App() {
   }
 
   function openSettings() {
-    setSettingsError("");
-    settingsFormRef.current?.reset();
-    settingsRef.current?.showModal();
-  }
-
-  function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const environment = String(data.get("environment") ?? "");
-    const baseUrl = String(data.get("baseUrl") ?? "").trim();
-    const docsUrl = String(data.get("docsUrl") ?? "").trim();
-    if (!isWebAddress(baseUrl) || !isWebAddress(docsUrl)) {
-      setSettingsError(
-        "请输入以 http:// 或 https:// 开头的完整地址，且不要在地址中填写账号或密码。",
-      );
-      return;
-    }
-    setSettings({ environment, baseUrl, docsUrl });
-    settingsRef.current?.close();
-    setNotice("已应用工作台设置");
+    setView("settings");
   }
 
   function changeStatus(id: string, status: Status) {
@@ -364,7 +329,7 @@ export default function App() {
           >
             {settings.environment}
           </button>
-          {view !== "prototype" && (
+          {(showCases || showDocs) && (
             <>
               <strong>数据</strong>
               <div className="product-value">
@@ -416,7 +381,12 @@ export default function App() {
             className={showDocs ? "rail-current" : undefined}
             onClick={() => setView("docs")}
           />
-          <IconButton icon="settings" label="工作台设置" onClick={openSettings} />
+          <IconButton
+            icon="settings"
+            label="工作台设置"
+            className={view === "settings" ? "rail-current" : undefined}
+            onClick={openSettings}
+          />
           <IconButton
             icon="prototype"
             label="原型图"
@@ -554,22 +524,44 @@ export default function App() {
           </aside>
         )}
 
-        {showDocs && <ApiReference docsUrl={settings.docsUrl} />}
+        {showDocs && (
+          <ApiReference docsUrl={settings.docsUrl} mockData={parseMockData(settings.mockJson)} />
+        )}
+        {view === "settings" && (
+          <SettingsPage
+            settings={settings}
+            onSave={(next) => {
+              setSettings(next);
+              setNotice("已保存工作台设置");
+            }}
+          />
+        )}
         {view === "prototype" && (
           <main className="prototype-panel" aria-labelledby="prototype-title">
             <header className="prototype-header">
               <h2 id="prototype-title">原型图</h2>
-              <a href={prototypeUrl} target="_blank" rel="noopener noreferrer">
-                在新标签页打开 <span aria-hidden="true">↗</span>
-              </a>
+              {settings.prototypeUrl && (
+                <a href={settings.prototypeUrl} target="_blank" rel="noopener noreferrer">
+                  在新标签页打开 <span aria-hidden="true">↗</span>
+                </a>
+              )}
             </header>
-            <iframe
-              className="prototype-frame"
-              src={prototypeUrl}
-              title="ModelHub 原型图"
-              referrerPolicy="no-referrer"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            />
+            {settings.prototypeUrl ? (
+              <iframe
+                className="prototype-frame"
+                src={settings.prototypeUrl}
+                title="原型图预览"
+                referrerPolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              />
+            ) : (
+              <div className="prototype-empty">
+                <p>尚未配置原型图地址。</p>
+                <button type="button" onClick={openSettings}>
+                  前往设置
+                </button>
+              </div>
+            )}
           </main>
         )}
         <main className="main" hidden={!showCases}>
@@ -818,63 +810,6 @@ export default function App() {
           </div>
         </main>
       </div>
-      <dialog className="settings-dialog" ref={settingsRef} aria-labelledby="settings-title">
-        <form key={JSON.stringify(settings)} ref={settingsFormRef} onSubmit={saveSettings}>
-          <header className="settings-heading">
-            <div>
-              <h2 id="settings-title">工作台设置</h2>
-              <p>配置当前测试环境和接口文档入口。</p>
-            </div>
-            <IconButton
-              icon="close"
-              label="关闭设置"
-              onClick={() => settingsRef.current?.close()}
-            />
-          </header>
-          <div className="settings-fields">
-            <label>
-              <span>测试环境</span>
-              <select name="environment" defaultValue={settings.environment}>
-                {environments.map((environment) => (
-                  <option key={environment}>{environment}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>接口基础地址</span>
-              <input
-                name="baseUrl"
-                type="url"
-                defaultValue={settings.baseUrl}
-                placeholder="https://api.example.com"
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              <span>接口文档地址</span>
-              <input
-                name="docsUrl"
-                type="url"
-                defaultValue={settings.docsUrl}
-                placeholder="https://api.example.com/docs"
-                autoComplete="off"
-              />
-              <small>配置后，可从接口文档页面打开外部文档。</small>
-            </label>
-            {settingsError && (
-              <p className="settings-error" role="alert">
-                {settingsError}
-              </p>
-            )}
-          </div>
-          <footer className="settings-actions">
-            <button type="button" onClick={() => settingsRef.current?.close()}>
-              取消
-            </button>
-            <button type="submit">应用设置</button>
-          </footer>
-        </form>
-      </dialog>
       {notice && (
         <div className="notice" role="status">
           {notice}
