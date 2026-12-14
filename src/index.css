@@ -317,9 +317,6 @@ input::placeholder {
   min-height: 29.4rem;
   padding: 0 8rem 0 20rem;
 }
-.module-row.child {
-  padding-left: 37rem;
-}
 .module-row:hover {
   background: #f7f8fc;
 }
@@ -336,27 +333,6 @@ input::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tree-trigger {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  left: 0;
-  width: 16rem;
-  height: 24rem;
-  color: #a6aab5;
-}
-.tree-trigger svg {
-  width: 10rem;
-  height: 10rem;
-  fill: currentColor;
-  stroke-width: 0;
-}
-.tree-trigger svg path {
-  d: path("M8 5 L17 12 L8 19 Z");
-}
-.tree-trigger.expanded svg {
-  transform: rotate(90deg);
 }
 .module-count {
   margin-left: auto;
@@ -659,69 +635,45 @@ input::placeholder {
   border-radius: 50%;
   background: #aeb3bc;
 }
+.case-status.passed,
+.status-dot.passed {
+  color: #287655;
+}
+.status-dot.passed::before {
+  background: #43a37c;
+}
 .priority {
   display: grid;
   place-items: center;
-  width: 15rem;
-  height: 15rem;
-  border-radius: 50%;
-  border: 1.5rem solid #be697a;
-  color: #af586b;
-  font-size: 10rem;
-  line-height: 1;
-}
-.manual {
-  padding: 0 6rem;
-  line-height: 17rem;
-  border: 1px solid #eceef3;
+  padding: 2rem 5rem;
   border-radius: 4rem;
+  border: 1px solid #e5b6bf;
+  color: #a2485b;
+  font-size: 11rem;
+  line-height: 1;
 }
 .detail-content {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 13rem 3rem 15rem 20rem;
+  padding: 13rem 16rem 15rem 20rem;
   font-size: 13rem;
+}
+.case-field + .case-field {
+  margin-top: 16rem;
 }
 .detail-content h3 {
   color: #757c8c;
   font-weight: 600;
-  margin-bottom: 12rem;
+  margin-bottom: 6rem;
 }
-.precondition {
-  padding: 6rem 12rem;
-  margin-bottom: 21rem;
+.case-field-value {
+  padding: 7rem 12rem;
   background: #fafbfc;
-  color: #6d7481;
+  color: #4d5565;
   line-height: 1.75;
-}
-.steps {
-  margin: 0;
-  padding: 0 0 0 12rem;
-}
-.steps li {
-  padding: 0 0 9rem;
-  margin: 0 0 10rem;
-  border-bottom: 1px solid #f4f5f7;
-}
-.steps li:last-child {
-  border-bottom: 0;
-}
-.steps li > div {
-  display: grid;
-  grid-template-columns: 18rem minmax(0, 1fr);
-  gap: 7rem;
-  line-height: 1.6;
-}
-.steps li > div > span {
-  color: #a4a9b3;
-  text-align: right;
-  padding-right: 2rem;
-  font-size: 12rem;
-}
-.steps .expected {
-  color: #747b88;
-  margin-top: 2rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .detail-footer {
   gap: 8rem;

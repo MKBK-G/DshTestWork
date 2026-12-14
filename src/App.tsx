@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import initialCases from "./test-cases.json";
 
 const icons = {
   inbox: (
@@ -117,99 +118,30 @@ function IconButton({
   );
 }
 
-type Module = { id: number; name: string; count?: number; children?: Module[] };
-const modules: Module[] = [
-  { id: 0, name: "未分组" },
-  {
-    id: 967,
-    name: "智慧节能",
-    count: 72,
-    children: [
-      { id: 968, name: "机房总览", count: 13 },
-      { id: 969, name: "节能对比", count: 10 },
-      { id: 970, name: "节能报表", count: 8 },
-      { id: 971, name: "寻优日志", count: 11 },
-      { id: 972, name: "主动寻优", count: 9 },
-      { id: 973, name: "负荷预测", count: 9 },
-      { id: 974, name: "节能大屏", count: 12 },
-    ],
-  },
-  {
-    id: 975,
-    name: "冷源系统管理",
-    count: 73,
-    children: [
-      { id: 976, name: "设备特性", count: 9 },
-      { id: 977, name: "点位映射", count: 9 },
-      { id: 978, name: "冷源系统", count: 8 },
-      { id: 982, name: "拓扑编辑画布", count: 47 },
-    ],
-  },
-  { id: 979, name: "端到端流程", count: 14 },
-  { id: 980, name: "独立产品线授权", count: 15 },
-];
-const leaves = modules.flatMap((module) => module.children ?? [module]);
-const overview = [
-  "冷源系统切换与刷新加载",
-  "刷新连点稳定性",
-  "参数调整时序展示",
-  "室外气象切换",
-  "日期切换与统计口径",
-  "时序指令甘特图与寻优日志跳转",
-  "看板加载与 KPI 卡片核查",
-  "负荷预测曲线与能耗分解核查",
-  "能耗分解交互",
-  "负荷预测图表交互",
-];
-const comparison = ["分项对比区结构核查", "对比图与悬浮提示", "导出", "明细表与分页默认态"];
-const sampleTitles = [
-  "页面加载",
-  "默认状态核查",
-  "筛选条件切换",
-  "列表分页",
-  "详情展示",
-  "数据刷新",
-  "空数据状态",
-  "异常提示",
-  "数据一致性核查",
-  "信息展示",
-  "日期范围选择",
-  "搜索结果核查",
-];
-type TestCase = { id: number; title: string; moduleId: number };
-const initialCases: TestCase[] = [
-  ...overview.map((title) => ({ title: `机房总览-${title}`, moduleId: 968 })),
-  ...comparison.map((title) => ({ title: `节能对比-${title}`, moduleId: 969 })),
-  ...leaves.flatMap(({ id, name, count }) =>
-    Array.from(
-      {
-        length: (count ?? 0) - (id === 968 ? overview.length : id === 969 ? comparison.length : 0),
-      },
-      (_, index) => ({
-        title: `${name}-${sampleTitles[index % sampleTitles.length]}${index >= sampleTitles.length ? `（${Math.floor(index / sampleTitles.length) + 1}）` : ""}`,
-        moduleId: id,
-      }),
-    ),
-  ),
-].map((item, index) => ({ ...item, id: 17844 + index }));
-
-const referenceSteps = [
-  ["展开顶部冷源系统下拉框", "下拉候选列出后台冷源系统创建的工程清单；进入页面时下拉框已有选中项"],
-  [
-    "选择另一工程，点击「刷新」",
-    "四张 KPI 卡、负荷预测曲线、能耗分解、时序指令甘特图、室外气象全部按所选工程数据加载展示",
-  ],
-  ["切换回原工程，点击「刷新」", "各数据区恢复按原工程数据展示"],
-];
+type TestCase = (typeof initialCases)[number];
+const moduleNames = [...new Set(initialCases.map(({ module }) => module))];
+const sourceOrder = new Map(initialCases.map(({ id }, index) => [id, index]));
+const csvColumns = {
+  module: "模块",
+  id: "编号",
+  date: "测试日期",
+  version: "版本号",
+  title: "用例名称",
+  priority: "优先级",
+  precondition: "前置条件",
+  steps: "操作步骤",
+  expected: "预期结果",
+  result: "实际结果",
+  notes: "备注",
+} satisfies Record<keyof TestCase, string>;
 
 export default function App() {
   const [cases, setCases] = useState(initialCases);
   const [removed, setRemoved] = useState<TestCase[]>([]);
-  const [activeId, setActiveId] = useState<number | null>(17844);
-  const [opened, setOpened] = useState([967, 975]);
-  const [selectedModules, setSelectedModules] = useState<number[]>([]);
-  const [appliedModules, setAppliedModules] = useState<number[]>([]);
-  const [selectedCases, setSelectedCases] = useState<number[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(initialCases[0]?.id ?? null);
+  const [selectedModules, setSelectedModules] = useState<string[]>([]);
+  const [appliedModules, setAppliedModules] = useState<string[]>([]);
+  const [selectedCases, setSelectedCases] = useState<string[]>([]);
   const [moduleQuery, setModuleQuery] = useState("");
   const [caseQuery, setCaseQuery] = useState("");
   const [scope, setScope] = useState("all");
@@ -245,17 +177,16 @@ export default function App() {
 
   const active = cases.find(({ id }) => id === activeId);
   const filtered = cases.filter(
-    ({ id, title, moduleId }) =>
-      (!appliedModules.length || appliedModules.includes(moduleId)) &&
+    ({ id, title, module }) =>
+      (!appliedModules.length || appliedModules.includes(module)) &&
       (scope !== "selected" || selectedCases.includes(id)) &&
-      `${id} ${title}`.includes(caseQuery.trim()),
+      `${id} ${title}`.toLowerCase().includes(caseQuery.trim().toLowerCase()),
   );
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, lastPage);
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = visible.map(({ id }) => id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedCases.includes(id));
-  const allModuleIds = leaves.map(({ id }) => id);
   const pages = Array.from({ length: lastPage }, (_, index) => index + 1).filter(
     (value) =>
       lastPage <= 7 ||
@@ -270,7 +201,7 @@ export default function App() {
     rowsRef.current?.scrollTo(0, 0);
   }
 
-  function toggleIds(previous: number[], ids: number[], checked: boolean) {
+  function toggleIds(previous: string[], ids: string[], checked: boolean) {
     return checked
       ? [...new Set([...previous, ...ids])]
       : previous.filter((id) => !ids.includes(id));
@@ -280,11 +211,10 @@ export default function App() {
     setSelectedModules([]);
     setAppliedModules([]);
     setModuleQuery("");
-    setOpened([967, 975]);
     goToPage(1);
   }
 
-  function removeCases(ids: number[]) {
+  function removeCases(ids: string[]) {
     setRemoved(cases.filter(({ id }) => ids.includes(id)));
     setCases(cases.filter(({ id }) => !ids.includes(id)));
     setSelectedCases(selectedCases.filter((id) => !ids.includes(id)));
@@ -293,18 +223,25 @@ export default function App() {
   }
 
   function undoRemove() {
-    setCases([...cases, ...removed].sort((a, b) => a.id - b.id));
+    setCases(
+      [...cases, ...removed].sort((a, b) => sourceOrder.get(a.id)! - sourceOrder.get(b.id)!),
+    );
     setRemoved([]);
     setNotice("已撤销删除");
   }
 
   function exportCases() {
+    const columns = Object.keys(csvColumns) as (keyof TestCase)[];
+    const escapeCell = (value: string) => {
+      const text = /^[=+@\-\t\r\n]/.test(value) ? `'${value}` : value;
+      return `"${text.replaceAll('"', '""')}"`;
+    };
     const content = [
-      "ID,标题,状态",
+      columns.map((key) => escapeCell(csvColumns[key])).join(","),
       ...cases
         .filter(({ id }) => selectedCases.includes(id))
-        .map(({ id, title }) => `${id},"${title.replaceAll('"', '""')}",未改`),
-    ].join("\n");
+        .map((testCase) => columns.map((key) => escapeCell(testCase[key])).join(",")),
+    ].join("\r\n");
     const url = URL.createObjectURL(
       new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" }),
     );
@@ -325,53 +262,14 @@ export default function App() {
     }
   }
 
-  function renderModule(module: Module, child = false, parentMatches = false): ReactNode {
-    const query = moduleQuery.trim();
-    const label = `${module.id}-${module.name}`;
-    const matches = parentMatches || label.includes(query);
-    if (!matches && !module.children?.some((item) => `${item.id}-${item.name}`.includes(query)))
-      return null;
-    const ids = module.children?.map(({ id }) => id) ?? [module.id];
-    const expanded = opened.includes(module.id) || !!query;
-    return (
-      <div key={module.id}>
-        <div className={`module-row ${child ? "child" : ""}`}>
-          {module.children && (
-            <button
-              type="button"
-              className={`tree-trigger ${expanded ? "expanded" : ""}`}
-              aria-label={`${expanded ? "折叠" : "展开"}${module.name}`}
-              aria-expanded={expanded}
-              onClick={() => setOpened(toggleIds(opened, [module.id], !expanded))}
-            >
-              <Icon name="right" />
-            </button>
-          )}
-          <label>
-            <input
-              type="checkbox"
-              checked={ids.every((id) => selectedModules.includes(id))}
-              onChange={(event) =>
-                setSelectedModules(toggleIds(selectedModules, ids, event.target.checked))
-              }
-            />
-            <span>{label}</span>
-            {module.count !== undefined && <span className="module-count">{module.count}</span>}
-          </label>
-        </div>
-        {expanded && module.children?.map((item) => renderModule(item, true, matches))}
-      </div>
-    );
-  }
-
   return (
     <div className="workbench">
       <header className="topbar">
         <h1>测试工作台</h1>
         <div className="product">
-          <strong>产品</strong>
+          <strong>数据</strong>
           <div className="product-value">
-            节能优化 V2.0（59）<span>· 已结束</span>
+            测试用例.xls<span>· {cases.length} 条</span>
             <Icon name="down" />
           </div>
           <IconButton
@@ -431,11 +329,11 @@ export default function App() {
                 className="all-modules"
                 onClick={() =>
                   setSelectedModules(
-                    selectedModules.length === allModuleIds.length ? [] : allModuleIds,
+                    selectedModules.length === moduleNames.length ? [] : moduleNames,
                   )
                 }
               >
-                {selectedModules.length === allModuleIds.length ? "取消全选" : "全选"}
+                {selectedModules.length === moduleNames.length ? "取消全选" : "全选"}
               </button>
             </div>
             <label className="module-search">
@@ -443,7 +341,7 @@ export default function App() {
               <input
                 value={moduleQuery}
                 onChange={(event) => setModuleQuery(event.target.value)}
-                placeholder="搜索模块（ID / 名称）"
+                placeholder="搜索模块名称"
                 aria-label="搜索模块"
               />
             </label>
@@ -456,7 +354,7 @@ export default function App() {
                 goToPage(1);
                 setActiveId(
                   cases.find(
-                    (item) => !selectedModules.length || selectedModules.includes(item.moduleId),
+                    (item) => !selectedModules.length || selectedModules.includes(item.module),
                   )?.id ?? null,
                 );
               }}
@@ -464,7 +362,29 @@ export default function App() {
               <Icon name="cloud" />
               拉取所选模块
             </button>
-            <div className="module-tree">{modules.map((module) => renderModule(module))}</div>
+            <div className="module-tree">
+              {moduleNames
+                .filter((name) => name.toLowerCase().includes(moduleQuery.trim().toLowerCase()))
+                .map((name) => (
+                  <div className="module-row" key={name}>
+                    <label title={name}>
+                      <input
+                        type="checkbox"
+                        checked={selectedModules.includes(name)}
+                        onChange={(event) =>
+                          setSelectedModules(
+                            toggleIds(selectedModules, [name], event.target.checked),
+                          )
+                        }
+                      />
+                      <span>{name}</span>
+                      <span className="module-count">
+                        {cases.filter(({ module }) => module === name).length}
+                      </span>
+                    </label>
+                  </div>
+                ))}
+            </div>
           </aside>
         )}
 
@@ -562,7 +482,9 @@ export default function App() {
                     >
                       {testCase.title}
                     </button>
-                    <span className="case-status">未改</span>
+                    <span className={`case-status${testCase.result === "通过" ? " passed" : ""}`}>
+                      {testCase.result || "—"}
+                    </span>
                   </div>
                 ))}
                 {!visible.length && <p className="empty">没有符合条件的用例</p>}
@@ -644,45 +566,35 @@ export default function App() {
                   <IconButton icon="close" label="关闭详情" onClick={() => setActiveId(null)} />
                 </div>
                 <div className="detail-meta">
-                  <span className="status-dot">未改</span>
-                  <span>—</span>
-                  <span>功能测试</span>
-                  <span className="priority" title="优先级 1">
-                    1
+                  <span className={`status-dot${active.result === "通过" ? " passed" : ""}`}>
+                    {active.result || "未填写"}
                   </span>
-                  <span className="manual">手工</span>
+                  {active.priority && (
+                    <span className="priority" title={`优先级 ${active.priority}`}>
+                      {active.priority}
+                    </span>
+                  )}
+                  {active.date && <span title="测试日期">{active.date}</span>}
+                  {active.version && <span title="版本号">{active.version}</span>}
                 </div>
                 <div className="detail-content" key={active.id}>
-                  <h3>前置</h3>
-                  <p className="precondition">
-                    {active.id === 17844
-                      ? "账号具备「智慧节能→机房总览」菜单权限；后台冷源系统存在 2 个及以上工程且均有运行数据"
-                      : "账号具备对应模块的菜单权限，且已有可用测试数据。"}
-                  </p>
-                  <h3>步骤</h3>
-                  <ol className="steps">
-                    {(active.id === 17844
-                      ? referenceSteps
-                      : [
-                          [
-                            `打开「${leaves.find(({ id }) => id === active.moduleId)?.name ?? "测试用例"}」页面`,
-                            "页面正常加载并展示对应工程的数据。",
-                          ],
-                          [`检查${active.title.split("-").at(-1)}`, "页面展示和操作结果符合预期。"],
-                        ]
-                    ).map(([action, expected], index) => (
-                      <li key={action}>
-                        <div>
-                          <span>{index + 1}</span>
-                          <p>{action}</p>
-                        </div>
-                        <div className="expected">
-                          <span>预</span>
-                          <p>{expected}</p>
-                        </div>
-                      </li>
+                  {(
+                    [
+                      ["所属模块", active.module],
+                      ["前置条件", active.precondition],
+                      ["操作步骤", active.steps],
+                      ["预期结果", active.expected],
+                      ["实际结果", active.result],
+                      ["备注", active.notes],
+                    ] as const
+                  )
+                    .filter(([label, value]) => label !== "备注" || value)
+                    .map(([label, value]) => (
+                      <section className="case-field" key={label}>
+                        <h3>{label}</h3>
+                        <p className="case-field-value">{value || "—"}</p>
+                      </section>
                     ))}
-                  </ol>
                 </div>
                 <footer className="detail-footer">
                   <IconButton
