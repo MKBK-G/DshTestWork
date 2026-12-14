@@ -4,12 +4,6 @@ import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import initialCases from "./test-cases.json";
 
 const icons = {
-  inbox: (
-    <>
-      <path d="M4 4h16l2 11v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4L4 4Z" />
-      <path d="M2 15h6l2 3h4l2-3h6" />
-    </>
-  ),
   file: (
     <>
       <path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
@@ -477,10 +471,6 @@ export default function App() {
 
       <div className={`workspace ${displayModules ? "" : "hide-modules"}`}>
         <nav className="rail" aria-label="工作台侧栏">
-          <div className="rail-inbox">
-            <IconButton icon="inbox" label="通知" onClick={() => setNotice("暂无新通知")} />
-            <span>1</span>
-          </div>
           <IconButton
             icon="file"
             label="测试用例"

@@ -190,23 +190,6 @@
   width: 18rem;
   height: 18rem;
 }
-.rail-inbox {
-  position: relative;
-}
-.rail-inbox span {
-  position: absolute;
-  right: -4rem;
-  top: -2rem;
-  min-width: 14rem;
-  height: 14rem;
-  line-height: 14rem;
-  text-align: center;
-  color: #fff;
-  background: #4358cb;
-  border-radius: 5rem;
-  font-size: 10rem;
-  pointer-events: none;
-}
 .rail .rail-current {
   background: #eef1fb;
   color: #4a58a6;
