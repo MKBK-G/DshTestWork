@@ -67,6 +67,28 @@ function compile(c,s,p){
     info.scope='异常登录拦截与忘记密码闭环；真实执行需另行授权，接口模式仅重放 1.1/1.2'
     return {info,workflow:base,pages:info.ui,requests:info.api}
   }
+  if(saved&&id==='SMK-06'&&version==='4b8a466d17246fd0'&&saved.ui.some(x=>x.actions.some(a=>a.type==='stage'))){
+    const base=scripts.generate({...c,bindings:{}},p)
+    if(!isDeepStrictEqual(saved,base)){
+      info.error='SMK-06 专用脚本与已审核版本不一致，需重新生成或复核动作与断言'
+      return {info}
+    }
+    info.ui=saved.ui.map(x=>x.node+' '+x.visible)
+    info.api=saved.api.map(x=>x.node+' '+x.method+' '+x.path+' · '+x.when)
+    info.modes=['ui','api','combined'];info.default='combined'
+    info.accountRoles={ui:['enterprise'],api:['enterprise'],combined:['enterprise']}
+    info.scope='企业工作台加载、能力数量与开始创作入口只读核对；管理员工作台按账号条件核对'
+    return {info,workflow:saved,pages:info.ui,requests:info.api}
+  }
+  if(!saved&&id==='SMK-06'&&version==='4b8a466d17246fd0'){
+    const base=scripts.generate({...c,bindings:{}},p)
+    info.ui=base.ui.map(x=>x.node+' '+x.visible)
+    info.api=base.api.map(x=>x.node+' '+x.method+' '+x.path+' · '+x.when)
+    info.modes=['ui','api','combined'];info.default='combined'
+    info.accountRoles={ui:['enterprise'],api:['enterprise'],combined:['enterprise']}
+    info.scope='企业工作台加载、能力数量与开始创作入口只读核对；管理员工作台按账号条件核对'
+    return {info,workflow:base,pages:info.ui,requests:info.api}
+  }
   if(!saved&&Object.hasOwn(registry,id)){
    const r=registry[id],ok=r.version===version
    const gov=id==='SMK-05'

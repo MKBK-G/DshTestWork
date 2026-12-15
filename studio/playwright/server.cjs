@@ -1,7 +1,7 @@
 // 本地执行工具只接受工作台同机页面签名的固定动作。不开通任意脚本执行。
 const http=require('node:http')
 const {createHmac,timingSafeEqual}=require('node:crypto')
-const runner=require('./runner.cjs')
+const runtime=require('./runtime.cjs')
 const origin='http://127.0.0.1:38474'
 const port=38475
 function create(secret){
@@ -39,6 +39,11 @@ function create(secret){
          return reply(200,await require('../fixtures.cjs').command({...x,entry}))
        }
        catch(e){return reply(400,{error:e.code?'本机资料读写失败，请检查存储目录':e.message})}
+     }
+     let runner=runtime.current()
+     if(['analyze','generate','validate','trial','start'].includes(x.action)&&!channels.size){
+       try{runner=runtime.latest()}
+       catch{return reply(503,{error:'执行模块正在更新或加载失败，请核对模块后重试。已保存脚本未修改。'})}
      }
      if(['analyze','generate','validate'].includes(x.action)){
        try{return reply(200,runner.analyze(x.id,x.action,x.draft))}

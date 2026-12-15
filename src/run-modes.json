@@ -8,6 +8,15 @@
     ],
     "default": "combined"
   },
+  "SMK-06": {
+    "version": "4b8a466d17246fd0",
+    "modes": [
+      "ui",
+      "api",
+      "combined"
+    ],
+    "default": "combined"
+  },
   "SMK-05": {
     "version": "f5d529db391e34e8",
     "modes": [

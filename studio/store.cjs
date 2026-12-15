@@ -30,7 +30,13 @@ let row=original.find(a=>a.id===id),last=raw.runs.find(r=>r.id===x.id),status=la
 return {sequence:i,legacy:x.id,id,title:id===prefix?parts.join(' · '):x.标题,category:x.产品.includes('待评审')?'待评审':x.产品==='示例商城'?'示例商城':id.startsWith('REG')?'回归场景':['运营端','企业端','政府端'].find(v=>x.产品.endsWith(v))||'冒烟场景',module:x.模块,priority:x.优先级,date:row?.date||'',version:x.版本,status,precondition:x.前置条件,steps:x.步骤,expected:x.预期结果,result:last?.结果||'',notes:x.备注||row?.notes||'',apiChain:caseApiChains[id]||[],prototypePath:casePrototypePaths[id]||{steps:[]}}
 }).sort((a,b)=>a.id.startsWith('DEMO')-b.id.startsWith('DEMO'))
 if(!raw.runs.length && !require('fs').existsSync(dir+'/cases.db')){
-for(const c of cases)if(['SMK-01','SMK-02'].includes(c.id))c.precondition={"SMK-01":"已有运营、企业、政府有效测试账号；未登录状态\n\n原表记录（12/10/26） 通过","SMK-02":"1 个正常绑定邮箱的测试账号 + 1 个已停用/冻结账号\n\n原表记录（12/10/26） 通过"}[c.id]
+const prerequisites={
+  'SMK-01':'已有运营、企业、政府有效测试账号；未登录状态',
+  'SMK-02':'1 个正常绑定邮箱的测试账号 + 1 个已停用/冻结账号',
+  'SMK-06':'企业测试账号已登录',
+}
+for(const c of cases)if(Object.hasOwn(prerequisites,c.id))
+  c.precondition=prerequisites[c.id]+'\n\n原表记录（12/10/26） 通过'
 Object.assign(cases.find(c=>c.id==='SMK-05')||{},require('./smk05-plan.json').changes)
 }
 let bugs=raw.bugs.map((r,i)=>({...cases.find(x=>x.legacy===r.id),id:'BUG-'+String(i+1).padStart(3,'0'),sourceId:cases.find(x=>x.legacy===r.id)?.id,status:r.状态==='已关闭'?'resolved':'open',result:r.说明}))

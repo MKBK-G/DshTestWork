@@ -89,6 +89,28 @@ function generate(c,p){
       x.expect={code:200}
     })
   }
+  if(c.id==='SMK-06'&&p.version==='4b8a466d17246fd0'){
+    const stages=['workbench','adminWorkbench']
+    ui.forEach((x,i)=>{
+      x.role='enterprise'
+      x.url=site+'navigation/workbench'
+      x.actions=[{type:'stage',selector:stages[i]}]
+      x.visible=['工作台加载无白屏，已开通创作能力数量与开始创作入口一致，入口可进入对应页面','管理员工作台「我的创作」能力入口可见（管理员账号时核对）'][i]
+    })
+    const source=name=>require('fs').readFileSync(require('path').join(__dirname,name),'utf8')
+    ui[0].source=source('smk06.cjs')
+    api[0].source=source('api06.cjs')
+    const canonical=[
+      {role:'enterprise',as:'statistics',body:null,transport:'APIRequestContext',when:'企业登录后工作台统计；页面加载与本轮只读复核'},
+      {role:'enterprise',as:'catalog',body:null,transport:'APIRequestContext',when:'能力目录与卡片核对；页面切换后的重复请求按次保留'}
+    ]
+    api.forEach((x,i)=>{
+      Object.assign(x,canonical[i])
+      x.query=''
+      x.status=200
+      x.expect={code:200}
+    })
+  }
   return {version:p.version,ui,api}
 }
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)

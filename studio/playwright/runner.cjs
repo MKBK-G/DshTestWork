@@ -64,8 +64,12 @@ function begin(x,keepAlive=false,requestCode){
    let result
    try{
    if(program?.login)result=await require('./smk01.cjs').run({mode,progress,accounts:x.accounts})
-   else if(program?.workflow)result=await (x.id==='SMK-02'?require('./smk02.cjs'):script).run(null,{mode,progress,workflow:program.workflow,fields,requestCode,accounts:x.id==='SMK-05'?x.accounts:undefined})
+   else if(program?.workflow){
+      const engine=x.id==='SMK-02'?require('./smk02.cjs'):x.id==='SMK-06'?require('./smk06.cjs'):script
+      result=await engine.run(null,{mode,progress,workflow:program.workflow,fields,requestCode,accounts:x.accounts})
+    }
     else if(x.id==='SMK-02')result=await require('./smk02.cjs').run(null,{mode,progress,fields,requestCode})
+    else if(x.id==='SMK-06')result=await require('./smk06.cjs').run(null,{mode,progress,accounts:x.accounts})
    else if(program)result=await generated.run(program,original,initial,mode,progress,x.accounts)
    else if(x.id!=='SMK-05')result=await require('./portal.cjs').run(x.id,progress)
    else result=await script.run(null,{mode,progress,accounts:x.accounts})
