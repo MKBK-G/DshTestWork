@@ -1,4 +1,3 @@
-import {replayId} from './playwright'
 import {Readiness,HistoryItem} from './Execution'
 import {useEffect,useState} from 'react'
 import {rpc} from './local'
@@ -7,7 +6,7 @@ import './flow.css'
 import ScriptEditor from './ScriptEditor'
 import {analyze} from './playwright'
 export default function FlowPanel(props:any){return props.enabled?<Panel {...props}/>:props.children}
-function Panel({entry:c,accounts,onVerified,updateScripts,afterSave,onSave,lastRun,chains,children,onBinding}:any){
+function Panel({entry:c,accounts,onVerified,updateScripts,afterSave,lastRun,chains,children,onBinding}:any){
  const [analysis,A]=useState<any>()
  const [editingScripts,editScripts]=useState(false)
  useEffect(()=>{
@@ -18,7 +17,6 @@ function Panel({entry:c,accounts,onVerified,updateScripts,afterSave,onSave,lastR
  const [tab,T]=useState('执行前检查'),[p,P]=useState<any>(),[rows,H]=useState<any[]>([]),[error,E]=useState(''),[busy,B]=useState(false),[r,R]=useState<any>()
  const [email,Email]=useState(''),[start,Start]=useState('')
  const smk=c.id==='SMK-11'
- const [draft,D]=useState(c.workflow||{})
  const recent=rows.filter((r,i)=>!r.tools&&r.mode!=='执行前检查'&&(!r.runId||rows.findIndex(x=>x.runId===r.runId)===i)).slice(0,2).map(row=>({...row,...analysis?.records?.find((x:any)=>x.runId===row.runId)}))
  useEffect(()=>{
    let live=true
@@ -64,11 +62,7 @@ function Panel({entry:c,accounts,onVerified,updateScripts,afterSave,onSave,lastR
  <div hidden={tab!=='链路分析'}>
  <ScriptEditor onAttempt={()=>{refresh().catch(()=>{});analyze(c.id).then(A).catch(()=>{})}} accounts={accounts} onVerified={onVerified} entry={c} analysis={analysis} afterSave={afterSave} update={updateScripts} onDirty={editScripts}/>
  {tab==='链路分析'&&chains}</div>
- {tab==='测试用例'&&<>{children}<details><summary>需求与数据</summary>
- <p>{c.id===replayId?'修改方案后需重新核对脚本绑定。':'供评审使用，执行器仍需单独绑定。'}勿填写密码或令牌。</p>
- {Object.entries({requirement:'需求来源与版本',data:'数据准备',assertions:'验收断言',cleanup:'清理与复核'}).map(([k,label])=><label key={k}>{label}<textarea maxLength={3000} value={draft[k]||''} placeholder={k==='assertions'?c.expected:label} onChange={e=>D({...draft,[k]:e.target.value})}/></label>)}
- <button onClick={()=>D({...draft,assertions:c.expected})}>引用原预期</button>
- <button disabled={JSON.stringify(draft)===JSON.stringify(c.workflow||{})} onClick={()=>onSave(draft)}>保存方案</button></details></>}
+ {tab==='测试用例'&&children}
  {tab==='执行记录'&&<>{analysis?.acceptance&&<p>验收状态 · {analysis.acceptance.label}</p>}{!recent.length&&<p>暂无记录</p>}{recent.map((x,i)=><HistoryItem row={x} version={p?.version} key={x.runId||i}/>)}</>}
  </section>
 }

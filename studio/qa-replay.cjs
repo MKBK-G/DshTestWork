@@ -101,6 +101,8 @@ async function main(){
   await p.locator('.qa-flow>nav').getByText('测试用例').click()
   await p.locator('.qa-flow .case-field').first().waitFor()
   assert.equal(await p.locator('.path-review').count(),0)
+  assert.equal(await p.getByText('需求与数据',{exact:true}).count(),0)
+  assert.equal(await button('保存方案').count(),0)
   const texts=p.locator('.qa-flow .case-field-value')
   assert.ok(await texts.count()>=4)
   assert.ok(await texts.evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).color==='rgb(0, 0, 0)')))

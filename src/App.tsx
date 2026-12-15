@@ -1272,7 +1272,7 @@ export default function App() {
                   <div className="detail-content" key={active.id}>
                     {showCases&&script?.id===active.id&&
                       <div className={'replay-status '+(script.error?'warn':script.passed?'ok':'')} role={script.error?'alert':'status'}>{script.stage}</div>}
-                    <FlowPanel accounts={settings.accounts["测试环境"]} onVerified={(result:any)=>{syncExecuted(result.snapshot);setLastRun(result.run)}} key={active.id} enabled={showCases} updateScripts={(data:any)=>persistScripts(active.id,active.automationScripts,data)} afterSave={()=>pending.current} entry={active} onBinding={setCompiled} lastRun={lastRun?.id===active.id?lastRun:null} onSave={(workflow:any)=>setCases(prev=>prev.map(c=>c.id===active.id?{...c,workflow}:c))} chains={showCases&&<>
+                    <FlowPanel accounts={settings.accounts["测试环境"]} onVerified={(result:any)=>{syncExecuted(result.snapshot);setLastRun(result.run)}} key={active.id} enabled={showCases} updateScripts={(data:any)=>persistScripts(active.id,active.automationScripts,data)} afterSave={()=>pending.current} entry={active} onBinding={setCompiled} lastRun={lastRun?.id===active.id?lastRun:null} chains={showCases&&<>
                       <CasePrototypePath entry={active.prototypePath} onOpenPage={openPrototype} />
                       <CaseApiChain stages={active.apiChain} onOpenOperation={openApiDocs} />
                     </>}>
