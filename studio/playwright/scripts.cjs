@@ -111,6 +111,59 @@ function generate(c,p){
       x.expect={code:200}
     })
   }
+  if(c.id==='SMK-07'&&p.version==='74e5cadb1f834d96'){
+    const stages=['image','imageRecords','enterpriseCallRecords','costCenter','usageAnalysis','opsCallRecords','opsGrossProfit','opsReconciliation']
+    const uiRoles=['enterprise','enterprise','enterprise','enterprise','enterprise','operations','operations','operations']
+    const visible=[
+      'AI 图片生成页面可用，预估积分随张数联动，生成成功且图片资源可加载',
+      '图片生成记录展示本轮记录',
+      '企业调用记录可核对本轮调用',
+      '费用中心消耗明细可核对积分扣减',
+      '用量分析可按相同时间范围复算',
+      '运营调用流水可找到本轮记录',
+      '模型毛利明细可按同口径核对',
+      '对账管理在已连接厂商账期时核对，否则条件跳过'
+    ]
+    ui.forEach((x,i)=>{
+      x.role=uiRoles[i]
+      x.url=i===0?site+'enterprise-aigc/imageAI':''
+      x.actions=[{type:'stage',selector:stages[i]}]
+      x.visible=visible[i]
+    })
+    const source=name=>require('fs').readFileSync(require('path').join(__dirname,name),'utf8')
+    ui[0].source=source('smk07.cjs')
+    api[0].source=source('api07.cjs')
+    const paramSets=[
+      ['modelType','keyword'],
+      ['userId','modelId','prompt','images','n','size','quality','outputFormat','background','extra'],
+      ['pageNum','pageSize','status','startTime','endTime'],
+      ['pageNum','pageSize','modelType','deptId','capability','callStatus','memberName','beginTime','endTime'],
+      ['pageNum','pageSize','companyId','memberName','modelType','deptId','capability','beginTime','endTime'],
+      ['pageNum','pageSize','beginTime','endTime','modelType','deptId'],
+      ['pageNum','pageSize','callId','companyId','companyName','cloudVendor','modelId','modelType','modelName','callStatus','settlementMethod','inputVideoDuration','timeRange','startTime','endTime'],
+      ['granularity','rangeStart','rangeEnd','modelType','platform','pageNum','pageSize','sortDesc'],
+      ['cloudVendor','platform','billMonth','resourceId','keyword','diffOnly','matchedOnly','apiKeyId']
+    ]
+    const canonical=[
+      {role:'enterprise',as:'catalog',body:null,transport:'APIRequestContext',when:'企业登录后加载图片模型目录；只读复核'},
+      {role:'enterprise',as:'generation',transport:'not-replayed',when:'仅在明确授权后由页面触发一次；接口模式不重放'},
+      {role:'enterprise',as:'imageRecords',transport:'APIRequestContext',when:'写后读回生成记录；页面与本轮复核按次保留'},
+      {role:'enterprise',as:'callRecords',body:null,transport:'APIRequestContext',when:'核对本轮调用与积分；只读'},
+      {role:'enterprise',as:'consumption',body:null,transport:'APIRequestContext',when:'核对本轮消耗明细；只读'},
+      {role:'enterprise',as:'usage',transport:'APIRequestContext',when:'同时间范围与同产品汇总复算；只读'},
+      {role:'operations',as:'opsCallRecords',transport:'APIRequestContext',when:'运营端按 callId 核对调用流水'},
+      {role:'operations',as:'grossProfit',transport:'APIRequestContext',when:'模型毛利明细同口径核对'},
+      {role:'operations',as:'reconciliation',transport:'APIRequestContext',when:'仅适用已连接或已同步厂商账期；否则条件跳过'}
+    ]
+    api.forEach((x,i)=>{
+      Object.assign(x,canonical[i])
+      x.params=paramSets[i]
+      x.body=x.method==='POST'?Object.fromEntries(paramSets[i].map(k=>[k,null])):null
+      x.query=''
+      x.status=200
+      x.expect={code:200}
+    })
+  }
   return {version:p.version,ui,api}
 }
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)

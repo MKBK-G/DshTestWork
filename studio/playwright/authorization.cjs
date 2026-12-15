@@ -3,6 +3,7 @@ const {randomUUID}=require('node:crypto')
 function risks(c,mode){
  if(c.id==='SMK-05')return []
  if(c.id==='SMK-02')return mode==='api'?['登录正常测试账号并只读查询']:['验证异常登录拦截','发送一封验证码邮件','重置正常测试账号密码','校验原会话失效及新密码登录']
+ if(c.id==='SMK-07')return mode==='api'?['企业端与运营端测试账号只读查询']:['提交一张 AI 图片生成任务并消耗测试积分','读取生成记录、费用中心与运营侧计费数据']
  const text=[mode==='api'?'':c.prototypePath.steps.map(x=>x.action).join(' '),mode==='ui'?'':c.apiChain.flatMap(x=>x.operations).join(' ')].join(' ')
  return [['新增或创建',/新增|创建|\/(add|create)\b/i],['删除数据',/删除|DELETE |\/(remove|delete)\b/i],['修改密码',/改密|重置密码|\/password\/reset/i],['发送通知',/发送|获取验证码|\/send/i],['审批',/审核|审批|\/audit/i],['修改业务数据',/提交|编辑|保存|启用|停用|\/(edit|update|disable|enable)\b/i]].filter(([,p])=>p.test(text)).map(([label])=>label)
 }

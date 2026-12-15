@@ -55,5 +55,14 @@
     "modes": [
       "api"
     ]
+  },
+  "SMK-07": {
+    "version": "74e5cadb1f834d96",
+    "modes": [
+      "ui",
+      "api",
+      "combined"
+    ],
+    "default": "combined"
   }
 }

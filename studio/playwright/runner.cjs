@@ -57,19 +57,21 @@ function begin(x,keepAlive=false,requestCode){
  if(active)throw Error('已有执行任务，请等待当前任务完成')
  const fields=keepAlive||x.approval?auth.authorize({...x,mode},original):undefined
  const runId=randomUUID()
+ const checkpoint=mode!=='api'&&['SMK-07','SMK-08'].includes(x.id)?require('./progress.cjs').begin(x.id,runId,x.scriptId,x.accounts?.enterprise,x.ack):null
  active={id:x.id,runId,stage:'准备'+modes[mode]}
  const work=active
  const finish=(async()=>{
-   const progress=msg=>{work.stage=msg}
+   const progress=msg=>{work.stage=msg;checkpoint?.('stage',msg)}
    let result
    try{
    if(program?.login)result=await require('./smk01.cjs').run({mode,progress,accounts:x.accounts})
    else if(program?.workflow){
-      const engine=x.id==='SMK-02'?require('./smk02.cjs'):x.id==='SMK-06'?require('./smk06.cjs'):script
-      result=await engine.run(null,{mode,progress,workflow:program.workflow,fields,requestCode,accounts:x.accounts})
+      const engine=x.id==='SMK-02'?require('./smk02.cjs'):x.id==='SMK-06'?require('./smk06.cjs'):x.id==='SMK-07'?require('./smk07.cjs'):script
+      result=await engine.run(null,{mode,progress,checkpoint,workflow:program.workflow,fields,requestCode,accounts:x.accounts})
     }
     else if(x.id==='SMK-02')result=await require('./smk02.cjs').run(null,{mode,progress,fields,requestCode})
     else if(x.id==='SMK-06')result=await require('./smk06.cjs').run(null,{mode,progress,accounts:x.accounts})
+    else if(x.id==='SMK-07')result=await require('./smk07.cjs').run(null,{mode,progress,checkpoint,accounts:x.accounts})
    else if(program)result=await generated.run(program,original,initial,mode,progress,x.accounts)
    else if(x.id!=='SMK-05')result=await require('./portal.cjs').run(x.id,progress)
    else result=await script.run(null,{mode,progress,accounts:x.accounts})
@@ -96,7 +98,7 @@ function begin(x,keepAlive=false,requestCode){
    if(x.id==='SMK-05'&&(program?.workflow||!program))record.scope='existing'
    gate.classify(record)
    if(record.defectDraft)record.checks.push('疑似缺陷草稿 · '+record.defectDraft.title+' · 待复核，未登记')
-   if(record.phase==='trial')return log({...record,mode:'试跑 · '+record.mode,trial:true})
+   if(record.phase==='trial'){const saved=log({...record,mode:'试跑 · '+record.mode,trial:true});checkpoint?.('done',record);return saved}
    if(record.phase==='single'&&record.status==='通过')record.checks.push('单轮执行，未完成两轮验收')
    const status=({通过:'passed',失败:'failed',阻塞:'blocked'})[record.status]
    if(!status)throw Error('执行工具没有返回有效结论')
@@ -108,6 +110,7 @@ function begin(x,keepAlive=false,requestCode){
      record.checks.push('仅记录接口结果，保留原用例的页面验收状态')
    }else if(!record.simulated&&(status!=='passed'||record.phase==='replay'))c.status=status
    save(s,record)
+   checkpoint?.('done',record)
    return record
  })().finally(()=>{if(active===work)active=null})
  return {runId,finish}

@@ -1,0 +1,31 @@
+{
+  "modelId": null,
+  "prompt": "SMK-07 合成测试提示词：白色背景中央一个蓝色圆形",
+  "size": "1024x1024",
+  "n": 1,
+  "routes": {
+    "image": "/model-hub-admin/enterprise-aigc/imageAI",
+    "imageRecords": "",
+    "enterpriseCallRecords": "",
+    "costCenter": "",
+    "usageAnalysis": "",
+    "opsCallRecords": "",
+    "opsGrossProfit": "",
+    "opsReconciliation": ""
+  },
+  "selectors": {
+    "modelTrigger": "",
+    "modelOption": "",
+    "prompt": "",
+    "sizeTrigger": "",
+    "sizeOption": "",
+    "count": "",
+    "estimate": "",
+    "generate": ""
+  },
+  "ops": {
+    "cloudVendor": "TENCENT_CLOUD",
+    "platform": 1,
+    "billMonth": ""
+  }
+}

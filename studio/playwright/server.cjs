@@ -40,6 +40,14 @@ function create(secret){
        }
        catch(e){return reply(400,{error:e.code?'本机资料读写失败，请检查存储目录':e.message})}
      }
+     const tracked=['SMK-07','SMK-08'].includes(x.id)
+     if(tracked&&x.action==='checkpoint')return reply(200,{state:require('./progress.cjs').brief(x.id)})
+     if(tracked&&x.action==='recover'){
+       if(channels.size)return reply(409,{error:'仍有执行任务，暂不重复登录'})
+       if(require('../store.cjs').read().settings.environment!=='测试环境')return reply(409,{error:'仅支持测试环境'})
+       try{return reply(200,{message:await require('./progress.cjs').lookup(x.id,x.runId,x.accounts)})}
+       catch(e){return reply(400,{error:e.message})}
+     }
      let runner=runtime.current()
      if(['analyze','generate','validate','trial','start'].includes(x.action)&&!channels.size){
        try{runner=runtime.latest()}
@@ -66,6 +74,12 @@ function create(secret){
      }
      if(x.action==='status'){
        const job=jobs.get(x.runId)
+       if(!job&&tracked){
+         const result=require('../flow.cjs').history(x.id).find(r=>r.runId===x.runId&&r.phase)
+         if(result)return reply(200,{result:{...result,trial:result.phase==='trial'}})
+         const state=require('./progress.cjs').brief(x.id)
+         if(state&&state.runId===x.runId)return reply(200,{interrupted:true,state})
+       }
        if(!job||job.id!==x.id)return reply(404,{error:'没有找到本次任务，请检查执行记录'})
        const current=runner.progress(x.id)
        return reply(200,{...job,verification:channels.get(x.runId)?.state(),stage:current?.runId===job.runId?current.stage:''})

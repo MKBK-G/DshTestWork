@@ -35,6 +35,7 @@ function sessions(accounts,root,progress,policy={}){
    page.setDefaultTimeout(10000)
    let signingIn=!!key
    const headers={}
+   const denied=new WeakSet()
    await page.context().route('**/*',route=>{
      const req=route.request(),url=req.url()
      const read=['GET','HEAD','OPTIONS'].includes(req.method())
@@ -51,7 +52,7 @@ function sessions(accounts,root,progress,policy={}){
         const rule=writeOnce.find(item=>item.test(relative))
         if(rule&&!(writeCount.get(rule)>=1)){writeCount.set(rule,(writeCount.get(rule)||0)+1);write=true}
       }
-      if(!signing&&!postQuery&&!write)return route.abort()
+      if(!signing&&!postQuery&&!write){denied.add(req);return route.abort()}
     }
      if(key&&url.startsWith(root)&&req.headers().authorization)headers.authorization=req.headers().authorization
      return route.continue()
@@ -72,7 +73,19 @@ function sessions(accounts,root,progress,policy={}){
      await page.getByRole('menuitem',{name:menu,exact:true}).first().waitFor()
      signingIn=false
    }
-   const session={page,async request(url,options){
+   // APIRequestContext shares cookies but does not inherit the SPA's request headers.
+   const api={async fetch(target,{method='GET',data,timeout=20000}={}){
+     const url=new URL(target)
+     if(!key||!url.href.startsWith(root)||url.username||url.password)throw Error('invalid target')
+     const relative=url.href.slice(root.length-1)
+     const scoped=(key==='enterprise'&&relative.startsWith('/enterprise/'))||
+       (key==='operations'&&relative.startsWith('/ops/'))
+     if(method!=='GET'&&!(method==='POST'&&scoped&&readPost.some(rule=>rule.test(relative))))
+       throw Error('read-only API')
+     return page.request.fetch(url.href,{method,data,timeout,maxRedirects:0,
+       headers:{'content-type':'application/json',...headers}})
+   }}
+   const session={page,api,wasDenied:req=>denied.has(req),async request(url,options){
      if(!key||!url.href.startsWith(root))throw Error('invalid target')
      const response=await page.request.fetch(url.href,{method:options.method,data:options.body,
        headers:{'content-type':'application/json',...headers},maxRedirects:0,timeout:12000})

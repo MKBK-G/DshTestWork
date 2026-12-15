@@ -34,6 +34,7 @@ const prerequisites={
   'SMK-01':'已有运营、企业、政府有效测试账号；未登录状态',
   'SMK-02':'1 个正常绑定邮箱的测试账号 + 1 个已停用/冻结账号',
   'SMK-06':'企业测试账号已登录',
+  'SMK-07':'员工账号，企业余额充足，至少 1 个图片模型已上架并授权',
 }
 for(const c of cases)if(Object.hasOwn(prerequisites,c.id))
   c.precondition=prerequisites[c.id]+'\n\n原表记录（12/10/26） 通过'

@@ -32,4 +32,4 @@ else if(q.url==='/select'){db.prepare('insert or replace into meta values(?,?)')
 else if(q.url==='/rev')v=db.prepare('select max(rev) n from versions').get().n
 else throw Error('404')
 r.end(JSON.stringify(v))
-}catch(e){r.statusCode=400;r.end(e.message)}}).listen(port,'127.0.0.1',()=>require('./playwright/server.cjs').listen(token))
+}catch(e){r.statusCode=400;r.end(e.message)}}).listen(port,'127.0.0.1',()=>{const watch=require('./playwright/watch.cjs');watch.monitor();watch.launch().on('error',()=>{})})

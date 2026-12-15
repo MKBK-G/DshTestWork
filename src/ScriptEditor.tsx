@@ -1,6 +1,6 @@
 import {useEffect,useState,useRef} from 'react'
 import {rpc} from './local'
-import {trial,replay,scriptRequest,labels,type RunMode} from './playwright'
+import {lookupGeneration,trial,replay,scriptRequest,labels,type RunMode} from './playwright'
 const pretty=(x:any)=>JSON.stringify(x,null,2)
 const format=(x:any)=>x?{ui:pretty(x.ui),api:pretty(x.api),version:x.version}:null
 // Compare only with the exact former template. Preserve manual edits for review.
@@ -28,6 +28,7 @@ function difference(data:any,base:any){
 }
 export default function ScriptEditor({entry,accounts,onAttempt,onVerified,analysis,afterSave,update,onDirty}:any){
  const [open,toggle]=useState(false)
+ const [lookup,setLookup]=useState('')
  const saved=entry.automationScripts
  const [edits,set]=useState<any>(null)
  const draft=edits??format(saved)
@@ -123,6 +124,10 @@ export default function ScriptEditor({entry,accounts,onAttempt,onVerified,analys
  {entry.id==="SMK-01"&&<p>三端分别登录。联合验证将检查刷新后的菜单和会话，并独立请求四类接口。账号取自本次会话的测试环境设置。</p>}
  {entry.id==="SMK-05"&&draft?.ui.includes("organization")&&<p>已有数据复查 · 不新增机关或企业，不重复提交和审批。</p>}
  {!dirty&&analysis?.acceptance&&<p>验收状态 · {analysis.acceptance.label}</p>}
+ {entry.id==='SMK-07'&&<><button type="button" disabled={busy} onClick={async()=>{
+   lock(true);setLookup('正在核对上次生图记录，不会提交生成')
+   try{setLookup(await lookupGeneration(accounts))}catch(e:any){setLookup(e.message)}finally{lock(false)}
+ }}>只读核对上次生图</button>{lookup&&<p role="status">{lookup}</p>}</>}
  <div hidden={!open}>
  {!draft&&<small>原型操作路径 {counts[0]} 步 · 接口链路 {counts[1]} 次调用</small>}
  {!draft&&<p>UI 自动化脚本 · 接口自动化脚本</p>}

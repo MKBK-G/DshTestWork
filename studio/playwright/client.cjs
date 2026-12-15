@@ -28,7 +28,7 @@ async function submit(id,mode='combined',notify=()=>{}){
     throw e
   }
   notify({runId:task.runId})
-  const end=Date.now()+390000
+  const end=Date.now()+(['SMK-07','SMK-08'].includes(id)?1200000:390000)
   while(Date.now()<end){
     await new Promise(resolve=>setTimeout(resolve,800))
     const job=await command({action:'status',id,runId:task.runId})
