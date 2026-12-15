@@ -29,11 +29,13 @@ async function main(){
   let reached=false
   shared.sessions=()=>({get:async()=>{reached=true;throw Error('offline stop')},close:async()=>{}})
   const script=require('./playwright/smk'+number+'.cjs')
-  const blocked=[]
+  const blocked=[],startup={}
+  const json=process.argv.includes('--json')
   for(const mode of ['ui','combined','api']){
     reached=false
     const result=await script.run(null,{mode,accounts})
-    console.log(mode,reached?'已到达会话入口':/本机资料|local\.json/.test(result?.evidence)?'本机文件依赖':'会话前阻塞，需检查输入')
+    startup[mode]=reached?'已到达会话入口':/本机资料|local\.json/.test(result?.evidence)?'本机文件依赖':'会话前阻塞，需检查输入'
+    if(!json)console.log(mode,startup[mode])
     if(!reached)blocked.push(mode)
   }
   // Baseline only. A case-specific policy must have separate authorization tests.
@@ -51,7 +53,12 @@ async function main(){
     }
   }
   await baseline.close()
-  console.log('默认页面会话拦截的节点（不含独立 API 请求）',denied.join(', ')||'无')
+  if(json)console.log(JSON.stringify({startup,blocked,defaultPagePolicyDenied:denied,
+    status:blocked.length?'blocked':denied.length?'review':'entry-only',
+    action:blocked.length?'修复脚本启动依赖。已提供合成账号，禁止要求用户创建本机文件或据此推断设置缺账号。':'仅检查到会话入口，未验证真实登录或业务。',
+    policy:denied.length?'逐项检查页面会话与授权策略，补充放行及拒绝测试。禁止全局放开 POST。':'默认策略未拦截样例节点'
+  }))
+  else console.log('默认页面会话拦截的节点（不含独立 API 请求）',denied.join(', ')||'无')
   if(blocked.length)process.exitCode=1
 }
 main().catch(()=>{console.error('隔离检查未完成，请检查模块与夹具是否匹配');process.exitCode=2})

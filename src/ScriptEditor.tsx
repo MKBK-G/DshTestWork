@@ -43,7 +43,7 @@ export default function ScriptEditor({entry,accounts,onAttempt,onVerified,analys
  function ask(reason:string){
    const id=entry.id
    if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))return fail('请在 DSH 对话中指定当前用例')
-   const prompt='请在 dsh-testbench 使用 .dsh/skills/case-script/SKILL.md，按 SMK-05 标准处理 '+id+'。先用 agent.cjs get 和 plan 核对最新版本，再用 case-ui、case-api、case-data、case-assert 检查全量节点与依赖。'+reason+' 请生成或修复两份脚本，保留重复请求，使用隔离正反例验证，回读脚本摘要。只用后台 Playwright 和接口框架，禁止手工操作或直接请求。按 check-script.cjs 的验收状态核实两轮批次，只有 acceptance.accepted 为真才可报告对应范围复验通过。未经授权不实测。'
+   const prompt='请在 dsh-testbench 重新读取 .dsh/skills/case-script/SKILL.md 全文（含桌面执行入口检查），按 SMK-05 标准处理 '+id+'。先用 agent.cjs get 和 plan 核对最新版本，再用 case-ui、case-api、case-data、case-assert 检查全量节点与依赖。'+reason+' 先运行 node studio/playwright/check-script.cjs '+id+'，报告 desktop.status、启动阻塞与默认页面会话拦截项。same=true 只表示内容一致。缺本机 JSON 属于脚本依赖缺陷，必须修复并重测，禁止要求用户配文件。账号取设置，数据用用例或 Mock，路由和定位由脚本负责。无法确认账号时标为未知。核对 POST 查询和写入授权，禁止全局放行。请生成或修复两份脚本，保留重复请求，使用隔离正反例验证，回读脚本摘要。只用后台 Playwright 和接口框架，禁止手工操作或直接请求。按 check-script.cjs 的验收状态核实两轮批次，只有 acceptance.accepted 为真才可报告对应范围复验通过。未经授权不实测。'
    setTask(prompt)
    if(window.parent!==window)window.parent.postMessage({type:'tb:script-draft',prompt},'*')
  }
