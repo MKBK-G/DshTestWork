@@ -76,6 +76,11 @@ function begin(x,keepAlive=false,requestCode){
    }catch{
      result={status:'阻塞',category:'脚本待修复',checks:[],missing:[work.stage],evidence:'脚本异常 · '+work.stage}
    }
+   // Persist only known phase labels, never raw browser exceptions or credentials.
+   if(result.status==='阻塞'&&/^(企业端|运营端|政府端) · (启动后台浏览器|打开登录页|定位登录表单|等待登录跳转|核对登录后菜单)$/.test(work.stage)){
+     result.evidence='会话准备 · '+work.stage+'未完成'
+     result.missing=[result.evidence]
+   }
    const {s,c}=resolvePlan({...x,mode})
    if(result.status==='通过'&&(!result.checks?.length||result.missing?.length)){
       result.status='阻塞';result.evidence='必要断言缺失，不能通过'

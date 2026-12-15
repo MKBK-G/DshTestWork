@@ -39,8 +39,9 @@ async function main(){
     if(!reached)blocked.push(mode)
   }
   // Baseline only. A case-specific policy must have separate authorization tests.
-  const denied=[]
-  const baseline=sessions(accounts,api.base,()=>{})
+  const denied=[],policyDenied=[]
+  for(const policy of [undefined,script.sessionPolicy].filter((v,i)=>i===0||v)){
+  const baseline=sessions(accounts,api.base,()=>{},policy)
   for(const role of roles){
     intercept=null
     await baseline.get(role)
@@ -49,16 +50,19 @@ async function main(){
         request:()=>({url:()=>api.base+node.path,method:()=>node.method,headers:()=>({})}),
         abort:()=>false,continue:()=>true
       })
-      if(allowed!==true)denied.push(node.id+' '+node.method)
+      if(allowed!==true)(policy?policyDenied:denied).push(node.id+' '+node.method)
     }
   }
   await baseline.close()
-  if(json)console.log(JSON.stringify({startup,blocked,defaultPagePolicyDenied:denied,
-    status:blocked.length?'blocked':denied.length?'review':'entry-only',
+  }
+  const effectiveDenied=script.sessionPolicy?policyDenied:denied
+  if(json)console.log(JSON.stringify({startup,blocked,defaultPagePolicyDenied:denied,effectivePagePolicyDenied:effectiveDenied,
+    status:blocked.length?'blocked':effectiveDenied.length?'review':'entry-only',
     action:blocked.length?'修复脚本启动依赖。已提供合成账号，禁止要求用户创建本机文件或据此推断设置缺账号。':'仅检查到会话入口，未验证真实登录或业务。',
-    policy:denied.length?'逐项检查页面会话与授权策略，补充放行及拒绝测试。禁止全局放开 POST。':'默认策略未拦截样例节点'
+    policy:effectiveDenied.length?'逐项检查页面会话与授权策略，补充放行及拒绝测试。禁止全局放开 POST。':'用例策略未拦截样例节点，未验证真实业务'
   }))
   else console.log('默认页面会话拦截的节点（不含独立 API 请求）',denied.join(', ')||'无')
+  if(!json)console.log('用例页面策略拦截的节点',effectiveDenied.join(', ')||'无')
   if(blocked.length)process.exitCode=1
 }
 main().catch(()=>{console.error('隔离检查未完成，请检查模块与夹具是否匹配');process.exitCode=2})

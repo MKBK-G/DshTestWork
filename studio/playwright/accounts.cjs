@@ -15,14 +15,21 @@ function required(pages,requests){
   const keys=nodes=>[...new Set(nodes.map(n=>n.account).filter(Boolean))]
   return {ui:keys(pages),api:keys(requests),combined:keys([...pages,...requests])}
 }
-function sessions(accounts,root,progress){
+function sessions(accounts,root,progress,policy={}){
+ // Match on a path boundary. Dedicated modules omit the final slash;
+ // the generic runner includes it. Policy paths always start with '/'.
+ root=root.replace(/\/+$/,'')+'/'
  const sessions=new Map()
+ const writeCount=new Map()
+ const readPost=policy.readPost||[]
+ const writeOnce=policy.writeOnce||[]
  let browser
  async function get(key){
    if(sessions.has(key))return sessions.get(key)
    const account=key&&accounts?.[key]
    const role=roles.find(([id])=>id===key)
    if(key&&(!role||!account?.username?.trim()||!account.password))throw Error('missing account')
+   if(key)progress(role[1]+' · 启动后台浏览器')
    browser??=await require('playwright').chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true})
    const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false})
    page.setDefaultTimeout(10000)
@@ -32,21 +39,36 @@ function sessions(accounts,root,progress){
      const req=route.request(),url=req.url()
      const read=['GET','HEAD','OPTIONS'].includes(req.method())
      if(!(url.startsWith(site)||url.startsWith(root)))return route.abort()
-     if(!read&&!(signingIn&&req.method()==='POST'&&url.startsWith(root)&&
-       /^((auth\/)?login|account\/status|government\/dashboard\/core-metrics|enterprise\/workbench\/statistics)(\?|$)/.test(url.slice(root.length))))return route.abort()
+     if(!read){
+      const relative=url.startsWith(root)?url.slice(root.length-1):''
+      const signing=signingIn&&req.method()==='POST'&&url.startsWith(root)&&
+        /^\/((auth\/)?login|account\/status|government\/dashboard\/core-metrics|enterprise\/workbench\/statistics)(\?|$)/.test(relative)
+      const scoped=(key==='enterprise'&&relative.startsWith('/enterprise/'))||
+        (key==='operations'&&relative.startsWith('/ops/'))
+      const postQuery=scoped&&req.method()==='POST'&&readPost.some(rule=>rule.test(relative))
+      let write=false
+      if(!signingIn&&scoped&&req.method()==='POST'){
+        const rule=writeOnce.find(item=>item.test(relative))
+        if(rule&&!(writeCount.get(rule)>=1)){writeCount.set(rule,(writeCount.get(rule)||0)+1);write=true}
+      }
+      if(!signing&&!postQuery&&!write)return route.abort()
+    }
      if(key&&url.startsWith(root)&&req.headers().authorization)headers.authorization=req.headers().authorization
      return route.continue()
    })
    if(key){
      const [,label,prefix,menu]=role
-     progress(label+' · 使用测试环境账号登录')
+     progress(label+' · 打开登录页')
      await page.goto(site+'login',{waitUntil:'domcontentloaded'})
+     progress(label+' · 定位登录表单')
      await page.getByPlaceholder('请输入手机号',{exact:true}).waitFor()
      if(page.url().split('?')[0]!==site+'login')throw Error('unexpected login page')
      await page.getByPlaceholder('请输入手机号',{exact:true}).fill(account.username.trim())
      await page.getByPlaceholder('请输入登录密码',{exact:true}).fill(account.password)
      await page.getByRole('button',{name:'登录',exact:true}).click()
+     progress(label+' · 等待登录跳转')
      await page.waitForURL(url=>url.href.startsWith(site+prefix+'/'),{timeout:18000})
+     progress(label+' · 核对登录后菜单')
      await page.getByRole('menuitem',{name:menu,exact:true}).first().waitFor()
      signingIn=false
    }
