@@ -1,0 +1,23 @@
+.dsh-secret{display:block;position:relative;min-width:0}
+.dsh-secret input{box-sizing:border-box;width:100%;padding-right:36px!important}
+.dsh-secret button.dsh-eye{position:absolute;inset:0 0 0 auto;display:grid;place-items:center;background:transparent;border:0;width:34px;height:100%;padding:0;color:#747f98;cursor:pointer}
+.dsh-secret button.dsh-eye:is(:hover,[aria-pressed=true]){color:#465ad3}
+.fx nav[aria-label="数据类型"]{flex-wrap:wrap;gap:0 clamp(10px,3cqw,20px)}
+.dedicated-keys{overflow:auto;flex:1;min-height:0;padding:14px 18px;font-size:14px;color:#51535a}
+.key-tip{border:1px solid #f6d577;color:#a26412;background:#fffbea;border-radius:7px;padding:10px 14px;font-size:13px;line-height:1.65;margin-bottom:14px}
+.dedicated-keys article{border:1px solid #dce1eb;border-radius:8px;padding:16px;margin-bottom:12px;background:white}
+.key-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.dedicated-keys .key-head h3{font-size:15px;color:#17191e;margin:0}
+.dedicated-keys small{font-size:12px;color:#797e89;line-height:1.55}
+.key-head span{margin-left:auto;background:#f4f5f7;border-radius:14px;padding:3px 8px;font-size:12px;color:#717682}
+.key-head span[data-ok=true]{color:#157744;background:#eaf9ee}
+.fx .key-head button{border:1px solid #dce1eb;background:#fff;padding:4px 11px;border-radius:4px;font-size:12px;color:#415bb8}
+.dedicated-row{display:grid;grid-template-columns:clamp(90px,15cqw,168px) minmax(0,1fr);margin-top:15px}
+.dedicated-row label{padding-top:8px}
+.dedicated-row em{font-style:normal;color:#ef5350;margin-right:4px}
+.fx .dedicated-row input:not([type=checkbox],[type=file]){margin:0 0 3px;border-radius:4px}
+.fx .dedicated-row input[data-masked=true]::placeholder{color:#333}
+.fx .key-footer button{flex:1;margin:0;padding:10px}
+.key-footer [role=status]{width:100%;font-size:13px}
+@container(max-width:485px){.key-head small{order:4;width:100%}.dedicated-row{grid-template-columns:1fr;gap:6px}.dedicated-keys{padding:10px}}
+.dedicated-row input{font:13px Consolas,monospace;border:1px solid #dce1ee;border-radius:5px;height:32px;padding-left:10px;background:#fafbfe}

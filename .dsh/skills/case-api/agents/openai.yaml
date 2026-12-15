@@ -1,0 +1,4 @@
+interface:
+  display_name: "接口依赖解析"
+  short_description: "解析接口文档、Swagger、OpenAPI、构造接口依赖链路、请求体、参数提取及上下游数据传递"
+  default_prompt: "使用 $case-api 根据接口文档构造当前用例的依赖链路和请求数据，先不执行。"

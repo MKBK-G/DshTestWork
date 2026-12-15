@@ -1,17 +1,9 @@
-# DSH 本地工作台
+# 本地服务与排查
 
-使用 Node.js 24。在仓库根目录执行以下命令。
+首次使用请看[三步安装教程](../安装教程.md)。
 
-```sh
-npm install
-npm install --prefix studio
-npx vite build --config vite.local.ts
-node -e "require('fs').writeFileSync('key',require('crypto').randomBytes(32).toString('hex'),{flag:'wx',mode:0o600})"
-node studio/host.cjs
-```
-
-已有 key 时跳过生成步骤。DSH 内嵌面板加载本机 127.0.0.1 的 38473 端口，URL 片段使用本机 key。不要分享完整地址。已有 DSH 面板需沿用对应 key。可用 plugin.mjs 作为服务启动入口，设置 DSH_WORK_ROOT 为检出路径，DSH_NODE 为 Node 可执行文件路径。手动启动和插件启动二选一。客户端菜单和面板仍需已有 DSH 集成。普通 Figma 预览只在内存中保存。
-
-本地版本库在 studio/data。首次启动优先迁移同级目录 dsh-testbench-data 中的 studio.db 或 cases.db，否则使用仓库原有用例。旧门户自动化需要原 cases.db。个人数据库、密钥和客户端安装文件均不随仓库分发。
-
-对话工具说明见 [DSH.md](DSH.md)。可运行 node studio/agent.cjs example SMK-11 验证离线示例，node studio/qa-suite.cjs 在独立数据库检查模拟链路。真实业务执行需单独确认环境、授权及断言。
+- 安装器备份桌面配置，再向用户目录下的 .dsh/profiles/desktop 注册 dsh-testbench。遇到旧版插件会停止，以免覆盖已有配置。
+- 工作台使用本机 38474 端口，执行器使用 38475。启动 DSH 后无需再运行 host.cjs。找不到菜单时请核对桌面版与默认配置目录，展开左侧栏并打开对话。
+- 新电脑使用仓库用例。本地数据保存在 studio/data。不要分享 key、生成的插件 client.js、数据库和测试资料。默认示例邮箱无法收信，请为真实测试准备专用资料。
+- 本地检查可运行 node studio/qa-layout.cjs。它用 Edge 模拟 DSH 外壳，验证三栏、收起、恢复和重新打开。
+- [SMK-02](playwright/SMK02.md) 涉及验证码和改密。[SMK-05](playwright/SMK05.md) 复查已有数据，需填写本机资料，包括申请编号、企业 ID 和提交时间。

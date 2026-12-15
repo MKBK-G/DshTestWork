@@ -1,0 +1,4 @@
+interface:
+  display_name: "断言机制"
+  short_description: "编写、审核、修改、确认断言，判定是否通过，核对 HTTP、业务、数据、页面、一致性或权限"
+  default_prompt: "使用 $case-assert 为当前用例生成分层断言，列出证据和缺口，先供评审。"

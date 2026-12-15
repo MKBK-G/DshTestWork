@@ -1,0 +1,1 @@
+{"name":"dsh-testbench","type":"module","version":"1.0.0","main":"index.mjs","exports":{".":"./index.mjs","./client":"./client.js","./package.json":"./package.json"},"dsh":{"bundle":{"patch":"./cordis.patch.yml"},"client":{"inject":["@deepseek-ai/dsh-client-runtime"],"platform":"web"}}}

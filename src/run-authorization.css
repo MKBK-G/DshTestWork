@@ -1,0 +1,27 @@
+.run-auth{width:min(490px,94vw);max-height:92vh;border:1px solid #dfe3f1;border-radius:14px;padding:0;color:#202538;background:white;box-shadow:0 18px 60px #18214335;font:14px/1.55 "Microsoft YaHei",sans-serif;overflow:auto;margin:auto}
+.run-auth::backdrop{background:#17213b55}
+.run-auth *{box-sizing:border-box}
+.run-auth header,.run-auth footer,.run-auth .ra-consent{display:flex;align-items:center;gap:10px}
+.run-auth header,.run-auth footer{background:white;position:sticky;z-index:1;justify-content:space-between}
+.run-auth header{top:0;padding:12px 20px;border-bottom:1px solid #e5e8f3;font-size:17px}
+.run-auth form{padding:12px 20px 0;display:grid;gap:11px}
+.run-auth p,.run-auth ul,.run-auth fieldset{margin:0}
+.run-auth p{color:#545e76;font-size:13px}
+.run-auth ul{padding:10px 14px 10px 28px;background:#f3f5ff;border-radius:8px;color:#35459e}
+.run-auth .ra-warn,.run-auth [role=alert]{color:#995109}
+.run-auth fieldset{padding:6px 0 0;border:0;min-width:0;position:relative}
+.run-auth legend{font-weight:600;padding:0}
+.run-auth .ra-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px}
+.run-auth label{display:grid;font-size:13px;gap:4px;min-width:0}
+.run-auth input:not([type=checkbox]){width:100%;min-width:0;height:36px;border:1px solid #cdd4e7;border-radius:6px;padding:0 10px;color:#141824;background:white;font-size:14px;font-family:inherit}
+.run-auth input:focus{outline:2px solid #626bdd;outline-offset:1px}
+.run-auth input[type=checkbox]{width:16px;height:16px;accent-color:#545bc8}
+.run-auth button{color:#4851bb;border:0;background:none;font:inherit;cursor:pointer}
+.run-auth header button{font-size:22px}
+.run-auth .ra-pick{font-size:12px;padding:0 0 6px;text-align:left}
+.run-auth .ra-secret{position:relative}
+.run-auth .ra-secret input:not([type=checkbox]){padding-right:38px}
+.run-auth .ra-secret button{position:absolute;right:0;top:0;width:36px;height:36px;display:grid;place-content:center}
+.run-auth footer{bottom:0;padding:12px 0;border-top:1px solid #e5e8f3;justify-content:flex-end}
+.run-auth footer button{padding:7px 16px;border:1px solid #dce1ef;border-radius:6px}
+.run-auth footer button[type=submit]{background:#535ac8;border-color:#535ac8;color:white}

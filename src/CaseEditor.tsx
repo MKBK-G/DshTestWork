@@ -1,3 +1,4 @@
+import { FixturePicker } from "./FixturePage";
 import { useState, type FormEvent } from "react";
 import { isDocumentedOperation } from "./CaseApiChain";
 import { categories, statuses, type ModuleGroup, type TestCase } from "./test-case-model";
@@ -54,6 +55,7 @@ export default function CaseEditor({
       prototypePath: {
         ...draft.prototypePath,
         steps: draft.prototypePath.steps.map((step) => ({
+          ...step,
           title: step.title.trim(),
           path: step.path.trim(),
           action: step.action.trim(),
@@ -62,13 +64,8 @@ export default function CaseEditor({
       apiChain: draft.apiChain.map((stage) => ({
         ...stage,
         label: stage.label.trim(),
-        operations: [
-          ...new Set(
-            stage.operations
-              .map((operation) => operation.trim().replace(/\s+/g, " "))
-              .filter(Boolean),
-          ),
-        ],
+        // Repeated calls include post-write verification.
+        operations: stage.operations.map(op => op.trim().replace(/\s+/g, " ")).filter(Boolean),
       })),
     };
     if (!next.id || !next.title || !next.module) {
@@ -332,6 +329,14 @@ export default function CaseEditor({
           </button>
         </details>
 
+        <FixturePicker onInsert={(key,token) => {
+          const text=draft[key]||"";
+          // Imported cases keep the historical spreadsheet result below the preconditions.
+          const mark=key==="precondition"?text.search(/(?:^|\n)\s*原表记录/):-1;
+          const before=mark<0?text:text.slice(0,mark);
+          const after=mark<0?"":"\n"+text.slice(mark).trimStart();
+          update(key,before+(before?" ":"")+token+after);
+        }} />
         {longFields.map(([key, label, rows]) => (
           <label key={key}>
             {label}

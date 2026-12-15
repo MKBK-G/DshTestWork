@@ -1,0 +1,428 @@
+{
+  "company": {
+    "title": "企业",
+    "source": "运营端 · 企业管理 / 创建、编辑企业",
+    "page": 38,
+    "fields": [
+      {
+        "key": "name",
+        "label": "企业名称",
+        "kind": "text",
+        "required": true,
+        "hint": "与营业执照一致的全称",
+        "generate": "AutoTestCompany",
+        "token": "COMPANY_NAME"
+      },
+      {
+        "key": "creditCode",
+        "label": "统一社会信用代码",
+        "kind": "credit",
+        "required": true,
+        "max": 18,
+        "hint": "18 位字母或数字",
+        "generate": "creditCode",
+        "token": "COMPANY_CREDIT_CODE"
+      },
+      {
+        "key": "industry",
+        "label": "所属行业",
+        "kind": "list",
+        "required": true,
+        "options": [
+          "制造业",
+          "批发零售",
+          "广告传媒",
+          "信息技术与软件",
+          "电子商务（含跨境）",
+          "建筑与房地产",
+          "交通运输与物流",
+          "金融",
+          "教育培训",
+          "医疗健康",
+          "文化旅游",
+          "餐饮住宿",
+          "专业服务（法律、咨询、财税等）",
+          "农林牧渔",
+          "先进制造",
+          "教育",
+          "政务/城市管理",
+          "政务公共服务",
+          "其他"
+        ],
+        "default": "信息技术与软件",
+        "token": "COMPANY_INDUSTRY"
+      },
+      {
+        "key": "scale",
+        "label": "企业规模",
+        "kind": "choice",
+        "required": false,
+        "options": [
+          "20人以下",
+          "20–99人",
+          "100–499人",
+          "500–999人",
+          "1000人以上"
+        ],
+        "default": "20–99人",
+        "token": "COMPANY_SCALE"
+      },
+      {
+        "key": "userCount",
+        "label": "预计使用人数",
+        "kind": "choice",
+        "required": false,
+        "options": [
+          "10人以下",
+          "10–49人",
+          "50–199人",
+          "200人以上"
+        ],
+        "default": "10–49人",
+        "token": "COMPANY_USER_COUNT"
+      },
+      {
+        "key": "address",
+        "label": "注册地址",
+        "kind": "address",
+        "required": true,
+        "default": "北京市 / 市辖区 / 朝阳区",
+        "hint": "省 / 市 / 区县",
+        "token": "COMPANY_ADDRESS"
+      },
+      {
+        "key": "addressDetail",
+        "label": "详细地址",
+        "kind": "text",
+        "required": false,
+        "max": 100,
+        "default": "自动化测试路 1 号",
+        "token": "COMPANY_ADDRESS_DETAIL"
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "kind": "text",
+        "required": true,
+        "generate": "contact",
+        "token": "COMPANY_CONTACT"
+      },
+      {
+        "key": "contactTitle",
+        "label": "联系人职务",
+        "kind": "text",
+        "required": false,
+        "default": "项目经理",
+        "token": "COMPANY_CONTACT_TITLE"
+      },
+      {
+        "key": "phone",
+        "label": "手机号",
+        "kind": "mobile",
+        "required": true,
+        "max": 11,
+        "generate": "phone",
+        "token": "COMPANY_PHONE"
+      },
+      {
+        "key": "email",
+        "label": "邮箱",
+        "kind": "email",
+        "required": true,
+        "generate": "email",
+        "token": "COMPANY_EMAIL"
+      },
+      {
+        "key": "scenes",
+        "label": "拟使用场景",
+        "kind": "multi",
+        "required": false,
+        "options": [
+          "AI文本",
+          "AI图片",
+          "AI视频",
+          "AI短剧"
+        ],
+        "default": [
+          "AI文本"
+        ],
+        "token": "COMPANY_SCENES"
+      },
+      {
+        "key": "remark",
+        "label": "备注",
+        "kind": "memo",
+        "required": false,
+        "max": 200,
+        "default": "自动化测试专用",
+        "token": "COMPANY_REMARK"
+      },
+      {
+        "key": "keyMode",
+        "kind": "choice",
+        "options": [
+          "共用Key",
+          "专属Key"
+        ],
+        "label": "Key 方式（创建时）",
+        "required": true,
+        "default": "共用Key",
+        "token": "COMPANY_KEY_MODE"
+      }
+    ]
+  },
+  "agency": {
+    "title": "机关",
+    "source": "运营端 · 机关管理 / 新增、编辑机关",
+    "page": 39,
+    "fields": [
+      {
+        "key": "name",
+        "label": "机关名称",
+        "kind": "text",
+        "required": true,
+        "generate": "AutoTestAgency",
+        "token": "GOVER_NAME"
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "kind": "text",
+        "required": true,
+        "generate": "contact",
+        "token": "GOVER_CONTACT"
+      },
+      {
+        "key": "phone",
+        "label": "联系电话",
+        "kind": "tel",
+        "required": true,
+        "hint": "新增用 11 位手机号，编辑也可用区号和座机号",
+        "generate": "phone",
+        "token": "GOVER_PHONE"
+      },
+      {
+        "key": "email",
+        "label": "邮箱",
+        "kind": "email",
+        "required": true,
+        "generate": "email",
+        "token": "GOVER_EMAIL"
+      },
+      {
+        "key": "remark",
+        "label": "备注",
+        "kind": "memo",
+        "required": false,
+        "max": 200,
+        "default": "自动化测试专用",
+        "token": "GOVER_REMARK"
+      }
+    ]
+  },
+  "apply": {
+    "title": "自主入驻",
+    "source": "门户 · 申请入驻 / 企业信息、联系人信息",
+    "page": 2,
+    "fields": [
+      {
+        "key": "name",
+        "label": "企业名称",
+        "kind": "text",
+        "required": true,
+        "hint": "与营业执照一致的全称",
+        "min": 2,
+        "max": 50,
+        "generate": "AutoTestCompany",
+        "token": "APPLY_NAME"
+      },
+      {
+        "key": "creditCode",
+        "label": "统一社会信用代码",
+        "kind": "credit",
+        "required": true,
+        "max": 18,
+        "hint": "18 位字母或数字",
+        "generate": "creditCode",
+        "token": "APPLY_CREDIT_CODE"
+      },
+      {
+        "key": "industry",
+        "label": "所属行业",
+        "kind": "list",
+        "required": true,
+        "options": [
+          "制造业",
+          "批发零售",
+          "广告传媒",
+          "信息技术与软件",
+          "电子商务（含跨境）",
+          "建筑与房地产",
+          "交通运输与物流",
+          "金融",
+          "教育培训",
+          "医疗健康",
+          "文化旅游",
+          "餐饮住宿",
+          "专业服务（法律、咨询、财税等）",
+          "农林牧渔",
+          "先进制造"
+        ],
+        "default": "信息技术与软件",
+        "token": "APPLY_INDUSTRY"
+      },
+      {
+        "key": "industryOther",
+        "label": "其他行业",
+        "kind": "text",
+        "required": false,
+        "max": 20,
+        "when": "其他",
+        "default": "技术服务",
+        "token": "APPLY_INDUSTRY_OTHER"
+      },
+      {
+        "key": "scale",
+        "label": "企业规模",
+        "kind": "choice",
+        "required": false,
+        "options": [
+          "20人以下",
+          "20–99人",
+          "100–499人",
+          "500–999人",
+          "1000人以上"
+        ],
+        "default": "20–99人",
+        "token": "APPLY_SCALE"
+      },
+      {
+        "key": "userCount",
+        "label": "预计使用人数",
+        "kind": "choice",
+        "required": false,
+        "options": [
+          "10人以下",
+          "10–49人",
+          "50–199人",
+          "200人以上"
+        ],
+        "default": "10–49人",
+        "token": "APPLY_USER_COUNT"
+      },
+      {
+        "key": "address",
+        "label": "注册地址",
+        "kind": "address",
+        "required": true,
+        "default": "北京市 / 市辖区 / 朝阳区",
+        "hint": "省 / 市 / 区县",
+        "token": "APPLY_ADDRESS"
+      },
+      {
+        "key": "addressDetail",
+        "label": "详细地址",
+        "kind": "text",
+        "required": false,
+        "max": 100,
+        "default": "自动化测试路 1 号",
+        "token": "APPLY_ADDRESS_DETAIL"
+      },
+      {
+        "key": "contact",
+        "label": "联系人",
+        "kind": "text",
+        "required": true,
+        "min": 2,
+        "max": 20,
+        "generate": "contact",
+        "token": "APPLY_CONTACT"
+      },
+      {
+        "key": "contactTitle",
+        "label": "联系人职务",
+        "kind": "text",
+        "required": false,
+        "min": 0,
+        "max": 20,
+        "default": "项目经理",
+        "token": "APPLY_CONTACT_TITLE"
+      },
+      {
+        "key": "phone",
+        "label": "手机号",
+        "kind": "mobile",
+        "required": true,
+        "min": 0,
+        "max": 11,
+        "generate": "phone",
+        "token": "APPLY_PHONE"
+      },
+      {
+        "key": "email",
+        "label": "邮箱",
+        "kind": "email",
+        "required": true,
+        "generate": "email",
+        "token": "APPLY_EMAIL"
+      },
+      {
+        "key": "scenes",
+        "label": "拟使用场景",
+        "kind": "multi",
+        "required": false,
+        "options": [
+          "AI文本",
+          "AI图片",
+          "AI视频",
+          "AI短剧"
+        ],
+        "default": [
+          "AI文本"
+        ],
+        "token": "APPLY_SCENES"
+      },
+      {
+        "key": "remark",
+        "label": "补充说明",
+        "kind": "memo",
+        "required": false,
+        "max": 200,
+        "default": "自动化测试专用",
+        "token": "APPLY_REMARK"
+      }
+    ]
+  },
+  "employee": {
+    "title": "员工",
+    "source": "企业端 · 成员管理 / 添加、编辑员工",
+    "page": 13,
+    "fields": [
+      {
+        "key": "name",
+        "label": "姓名",
+        "kind": "text",
+        "required": true,
+        "generate": "AutoTestEmployee",
+        "token": "EMPLOYEE_NAME"
+      },
+      {
+        "key": "phone",
+        "label": "手机号",
+        "kind": "mobile",
+        "required": true,
+        "max": 11,
+        "generate": "phone",
+        "token": "EMPLOYEE_PHONE"
+      },
+      {
+        "key": "email",
+        "label": "邮箱",
+        "kind": "email",
+        "required": true,
+        "generate": "email",
+        "token": "EMPLOYEE_EMAIL"
+      }
+    ]
+  }
+}

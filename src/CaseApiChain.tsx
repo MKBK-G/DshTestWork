@@ -13,13 +13,13 @@ export default function CaseApiChain({
   stages: Stage[];
   onOpenOperation: (operation: string) => void;
 }) {
-  const count = new Set(stages.flatMap(({ operations }) => operations)).size;
+  const count = stages.flatMap(({ operations }) => operations).length;
 
   return (
-    <details className="case-api-chain">
+    <details className="path-review">
       <summary>
         <strong>接口链路</strong>
-        <span>{stages.length ? `${count} 个关联接口` : "暂无匹配"}</span>
+        <span>{stages.length ? `${count} 次调用` : "暂无匹配"}</span>
       </summary>
       <div className="case-api-body">
         <p className="case-api-caption">
@@ -38,11 +38,11 @@ export default function CaseApiChain({
                 <div>
                   <h4>{label}</h4>
                   <ul>
-                    {keys.map((key) => {
+                    {keys.map((key, occurrence) => {
                       const operation = operations.get(key);
-                      if (!operation) return null;
+                      if (!operation) return <li key={occurrence}>{key} · 文档未匹配</li>;
                       return (
-                        <li key={key}>
+                        <li key={occurrence}>
                           <button
                             className="case-api-operation"
                             type="button"

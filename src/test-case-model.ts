@@ -6,6 +6,7 @@ export const statuses = {
   passed: "通过",
   failed: "失败",
   running: "未执行",
+  blocked: "阻塞",
 } as const;
 export type Status = keyof typeof statuses;
 export const categories = ["运营端", "企业端", "政府端", "冒烟场景", "回归场景","待评审","示例商城"] as const;

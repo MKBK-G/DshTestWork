@@ -25,3 +25,7 @@ logs/
 /studio/qa-*/
 /studio/seed.json
 /studio/*patch*.json
+
+*.local.json
+*.sqlite*
+/studio/desktop/client.js

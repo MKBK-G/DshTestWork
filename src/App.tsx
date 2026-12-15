@@ -1,9 +1,15 @@
+import {replay,labels,type RunMode} from './playwright'
+import ExecutionMenu from './ExecutionMenu'
+import Website from './Website'
+import FlowPanel from './FlowPanel'
+
 import {initial,rpc} from './local'
 import { useEffect, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
 import CaseEditor from "./CaseEditor";
 import CasePrototypePath from "./CasePrototypePath";
+import FixturePage from "./FixturePage";
 import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
 import { downloadCsv } from "./download-csv";
@@ -13,7 +19,7 @@ import {
   moduleKey,
   statuses,
   workbenchCases,
-  type Status,
+
   type TestCase,
 } from "./test-case-model";
 
@@ -53,6 +59,12 @@ const icons = {
       <circle cx="12" cy="12" r="9" />
       <ellipse cx="12" cy="12" rx="4" ry="9" />
       <path d="M3 12h18" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="8" ry="3" />
+      <path d="M4 5.5v13c0 4 16 4 16 0v-13M4 12c0 4 16 4 16 0" />
     </>
   ),
   report: (
@@ -179,7 +191,7 @@ const csvColumns = {
   notes: "备注",
 } as const satisfies Partial<Record<keyof TestCase, string>>;
 
-type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "report" | "settings";
+type WorkbenchView = "cases" | "bugs" | "docs" | "prototype" | "website" | "report" | "fixtures" | "settings";
 const caseTextFields = [
   ["precondition", "前置条件"],
   ["steps", "操作步骤"],
@@ -333,16 +345,40 @@ export default function App() {
   useEffect(()=>{
     if(showCases)rpc('select',{id:caseList.activeId}).catch(()=>{})
   },[caseList.activeId,showCases])
+  async function persistScripts(id:string,previous:any,next:any){
+    await pending.current
+    if(syncError.current||dirty.current)throw Error('工作台有未同步的更改，请先确认同步状态')
+    const snapshot=await rpc('load')
+    const row=snapshot.cases.find((c:any)=>c.id===id)
+    const same=(a:any,b:any)=>JSON.stringify(a)===JSON.stringify(b)
+    if(!row)throw Error('未找到当前用例')
+    if(!same(row.automationScripts,next)){
+      if(snapshot.rev!==revision.current||!same(row.automationScripts,previous)||dirty.current){
+        syncExecuted(snapshot)
+        throw Error('用例已在其他窗口更新。已保留本次草稿，请核对后再保存。')
+      }
+      row.automationScripts=next
+      await rpc('save',{cases:snapshot.cases,groups:snapshot.groups,bugs:snapshot.bugs,settings:{...snapshot.settings,accounts:{}},rev:snapshot.rev})
+    }
+    const stored=await rpc('load')
+    syncExecuted(stored)
+    if(!same(stored.cases.find((c:any)=>c.id===id)?.automationScripts,next))
+      throw Error('回读版本不一致，已保留草稿，请重新核对')
+  }
+  function syncExecuted(x:any){
+    if(dirty.current||syncError.current||x.rev<=revision.current)return
+    revision.current=x.rev
+    last.current=JSON.stringify([x.cases,x.bugs,x.groups,x.settings])
+    setCases(x.cases);setBugs(x.bugs);setModuleGroups(x.groups);setSettings(v=>({...x.settings,accounts:v.accounts}))
+  }
   useEffect(()=>{
     const id=setInterval(async()=>{
-      if(dirty.current||editing||syncError.current||view==='settings'||document.activeElement?.matches('textarea,input,[contenteditable]'))return
+      if(dirty.current||editing||syncError.current||view==='settings'||view==='fixtures'||document.activeElement?.matches('textarea,input,[contenteditable]'))return
       try{
         if(await rpc('rev')<=revision.current)return
         const x=await rpc('load')
         if(dirty.current||x.rev<=revision.current)return
-        revision.current=x.rev
-        last.current=JSON.stringify([x.cases,x.bugs,x.groups,x.settings])
-        setCases(x.cases);setBugs(x.bugs);setModuleGroups(x.groups);setSettings(v=>({...x.settings,accounts:v.accounts}))
+        syncExecuted(x)
         setNotice('已同步 DSH 修改')
       }catch{}
     },2000)
@@ -351,7 +387,7 @@ export default function App() {
 
   const preview =
     view === "website"
-      ? { title: "网页", url: settings.baseUrl, addressLabel: "接口基础地址" }
+      ? { title: "网页", url: settings.baseUrl, addressLabel: "网页地址" }
       : view === "prototype"
         ? {
             title: "原型图",
@@ -391,6 +427,25 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const [compiled,setCompiled]=useState<any>()
+  const [lastRun,setLastRun]=useState<any>()
+  const runningScript=useRef(false)
+  const [script,setScript]=useState<{id:string,stage:string,error?:boolean,busy?:boolean,passed?:boolean}|null>(null)
+  async function executeCase(id:string,mode:RunMode){
+    if(runningScript.current)return
+    if(dirty.current||syncError.current){setNotice('请先确认当前修改已保存');return}
+    runningScript.current=true
+    const update=(stage:string)=>setScript({id,stage,busy:true})
+    update('正在启动'+labels[mode])
+    try{
+      const result=await replay(id,revision.current,update,mode,compiled?.id===id?compiled:undefined,settings.accounts["测试环境"])
+      // 回读本批次的新版本，让连续选择另一模式无需等待下一次定时同步。
+      if(!dirty.current&&!syncError.current)try{syncExecuted(await rpc('load'))}catch{setNotice('执行记录已保存，请刷新查看用例状态')}
+      setLastRun(result)
+      setScript({id,stage:result.mode+' · '+result.status+' · '+result.evidence,passed:result.status==='通过',error:result.status!=='通过'})
+    }catch(e:any){setScript({id,stage:e.message,error:true})}
+    finally{runningScript.current=false}
+  }
   const active = records.find(({ id }) => id === activeId);
   const linkedBug =
     active && showCases ? bugs.find(({ sequence }) => sequence === active.sequence) : undefined;
@@ -484,13 +539,6 @@ export default function App() {
     openView("settings");
   }
 
-  function changeStatus(id: string, status: Status) {
-    setCases((previous) =>
-      previous.map((testCase) => (testCase.id === id ? { ...testCase, status } : testCase)),
-    );
-    setNotice(`用例状态已更新为「${statuses[status]}」`);
-  }
-
   function changeBugStatus(id: string, status: BugStatus) {
     setBugs((previous) => previous.map((bug) => (bug.id === id ? { ...bug, status } : bug)));
     setNotice(`缺陷状态已更新为「${bugStatuses[status]}」`);
@@ -520,9 +568,11 @@ export default function App() {
       revealRecord(existing);
       return;
     }
+    if(!window.confirm("已核实真实产品偏差并完成查重？确认后登记缺陷。"))return;
+    let n=testCase.sequence+1;while([...bugs,...removedBugs].some(b=>b.id==="BUG-"+String(n).padStart(3,"0")))n++;
     const bug: Bug = {
       ...testCase,
-      id: `BUG-${String(testCase.sequence + 1).padStart(3, "0")}`,
+      id: `BUG-${String(n).padStart(3, "0")}`,
       sourceId: testCase.id,
       status: "open",
     };
@@ -718,6 +768,12 @@ export default function App() {
             onClick={() => openView("report")}
           />
           <IconButton
+            icon="database"
+            label="Mock 数据"
+            className={view === "fixtures" ? "rail-current" : undefined}
+            onClick={() => openView("fixtures")}
+          />
+          <IconButton
             icon="settings"
             label="工作台设置"
             className={view === "settings" ? "rail-current" : undefined}
@@ -888,6 +944,9 @@ export default function App() {
             environment={settings.environment}
           />
         )}
+        {view === "fixtures" && (
+          <FixturePage mockJson={settings.mockJson} onMock={mockJson => setSettings(old => ({...old,mockJson}))} />
+        )}
         {view === "settings" && (
           <SettingsPage
             settings={settings}
@@ -897,7 +956,7 @@ export default function App() {
             }}
           />
         )}
-        {preview && (
+        {preview && view === "website" && preview.url ? <Website url={preview.url} key={preview.url} /> : preview && (
           <main className="prototype-panel" aria-labelledby="preview-title">
             <header className="prototype-header">
               <h2 id="preview-title">{preview.title}</h2>
@@ -908,7 +967,7 @@ export default function App() {
               )}
             </header>
             {preview.url ? (
-              <iframe sandbox="allow-scripts allow-forms"
+              <iframe
                 key={view}
                 className="prototype-frame"
                 src={preview.url}
@@ -1172,11 +1231,11 @@ export default function App() {
                     <div className={`status-control ${active.status}`}>
                       <select
                         aria-label={`${itemName}状态`}
+                        disabled={showCases} title={showCases?"状态由自动化执行结果更新":undefined}
                         value={active.status}
                         onChange={(event) => {
                           if ("sourceId" in active)
                             changeBugStatus(active.id, event.target.value as BugStatus);
-                          else changeStatus(active.id, event.target.value as Status);
                         }}
                       >
                         {statusOptions.map(([value, label]) => (
@@ -1194,14 +1253,16 @@ export default function App() {
                     )}
                     {active.date && <span title="测试日期">{active.date}</span>}
                     {active.version && <span title="版本号">{active.version}</span>}
+                    {showCases&&<ExecutionMenu generated={compiled?.id===active.id?compiled:undefined} key={active.id} id={active.id} busy={!!script?.busy}
+                      onRun={mode=>void executeCase(active.id,mode)}/>}
                   </div>
                   <div className="detail-content" key={active.id}>
-                    {showCases && (
+                    {showCases&&script?.id===active.id&&
+                      <div className={'replay-status '+(script.error?'warn':script.passed?'ok':'')} role={script.error?'alert':'status'}>{script.stage}</div>}
+                    <FlowPanel accounts={settings.accounts["测试环境"]} onVerified={(result:any)=>{syncExecuted(result.snapshot);setLastRun(result.run)}} key={active.id} enabled={showCases} updateScripts={(data:any)=>persistScripts(active.id,active.automationScripts,data)} afterSave={()=>pending.current} entry={active} onBinding={setCompiled} lastRun={lastRun?.id===active.id?lastRun:null} onSave={(workflow:any)=>setCases(prev=>prev.map(c=>c.id===active.id?{...c,workflow}:c))} chains={showCases&&<>
                       <CasePrototypePath entry={active.prototypePath} onOpenPage={openPrototype} />
-                    )}
-                    {showCases && (
                       <CaseApiChain stages={active.apiChain} onOpenOperation={openApiDocs} />
-                    )}
+                    </>}>
                     {"sourceId" in active && (
                       <section className="case-field">
                         <h3>来源用例</h3>
@@ -1257,7 +1318,7 @@ export default function App() {
                           }
                         />
                       ))}
-                  </div>
+                  </FlowPanel></div>
                   <footer className="detail-footer">
                     <IconButton
                       icon="copy"

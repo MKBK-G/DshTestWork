@@ -8,9 +8,9 @@ export default function CasePrototypePath({
   onOpenPage: (path: string) => void;
 }) {
   return (
-    <details className="case-api-chain">
+    <details className="path-review">
       <summary>
-        <strong>原型操作路径</strong>
+        <strong>页面链路</strong>
         <span>{entry.steps.length ? `${entry.steps.length} 个操作环节` : "待整理"}</span>
       </summary>
       <div className="case-api-body">
@@ -18,7 +18,7 @@ export default function CasePrototypePath({
           <p className="case-api-caption">尚未找到该用例的原型页面。</p>
         ) : (
           <>
-            <p className="case-api-caption">点击页面名称，在工作台内打开对应原型。</p>
+
             <ol className="case-api-stages">
               {entry.steps.map(({ title, path, action }, index) => (
                 <li key={`${index}-${path}`}>

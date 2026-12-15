@@ -1,0 +1,100 @@
+.workspace .rail{overflow-y:auto;scrollbar-width:thin;padding-bottom:12rem}
+.workspace .rail .icon-button{flex-shrink:0}
+.fx{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;border-radius:10px 10px 0 0;background:white;border:1px solid #e9ebf3;box-shadow:var(--shadow);font-size:14px;color:#2b3348;container-type:inline-size}
+.fx header,.fx nav,.fx footer,.fx-title,.fx-label,.fx-multi,.fx-multi label,.fx-picker>div,.fx-use>div{display:flex;align-items:center;gap:10px}
+.fx header,.fx-title,.fx-label{justify-content:space-between}
+.fx header{padding:17px 24px 6px}
+.fx h2{font-size:20px;font-weight:700}
+.fx h3{font-size:16px;font-weight:600}
+.fx p,.fx header span,.fx-title span,.fx footer span,.fx-picker p{color:#758098;font-size:13px;line-height:1.7}
+.fx p{margin:6px 0 15px}
+.fx header span{display:flex;align-items:center;gap:7px}
+.fx header span:before{display:block;content:"";height:7px;width:7px;border-radius:50%;background:#49a483}
+.fx nav{flex:none;overflow:auto;gap:26px;padding:0 24px;border-bottom:1px solid #e8eaf1;scrollbar-width:thin}
+.fx button,.fx-choose,.fx-picker button{font-size:14px;white-space:nowrap;transition:background .15s,color .15s}
+.fx button:hover:not(:disabled),.fx nav button[aria-pressed=true]{color:#4054d4}
+.fx button:disabled{opacity:.55}
+.fx nav button{padding:12px 0 11px;border-bottom:2px solid transparent;color:#687188}
+.fx nav button[aria-pressed=true]{border-color:#465ad3;font-weight:600}
+.fx form{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fx-scroll{flex:1;min-height:0;overflow:auto;padding:24px clamp(16px,3.2cqw,46px)}
+.fx-scroll>*{max-width:920px;margin-inline:auto}
+.fx .fx-scroll p{margin-inline:auto}
+.fx fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;padding:3px 0 20px;min-width:0}
+.fx-wide{grid-column:1/-1}
+.fx .fx-label{gap:3px;min-height:22px}
+.fx .fx-label i{color:#dc4d56;font-style:normal}
+.fx .fx-label button{padding:4px;color:#96a1bb}
+.fx input:not([type=checkbox],[type=file]),.fx select,.fx textarea{display:block;width:100%;border:1px solid #dce1ed;background:#fff;border-radius:6px;min-height:38px;padding:8px 11px;margin-top:6px;font-size:14px;outline:none;color:#28334c}
+.fx input:not([type=checkbox]):focus,.fx select:focus,.fx textarea:focus{border-color:#677ce4;box-shadow:0 0 0 3px #eef1ff}
+.fx textarea{resize:vertical}
+.fx input::placeholder,.fx textarea::placeholder{color:#a4acbf}
+.fx-multi{flex-wrap:wrap;gap:10px 22px;padding-top:8px}
+.fx-multi label{cursor:pointer;gap:7px}
+.fx footer{flex:none;border-top:1px solid #e9ecf4;padding:14px clamp(14px,3.2cqw,46px);flex-wrap:wrap}
+.fx footer span{margin-right:auto;overflow-wrap:anywhere}
+.fx footer .fx-error,.fx footer .fx-remove{color:#c53a49}
+.fx footer button,.fx-choose,.fx-picker button{padding:7px 16px;border-radius:6px;border:1px solid #dce2f4;background:#fff;color:#4858b6}
+.fx footer .fx-primary{background:#4a5dd5;border-color:#4a5dd5;color:#fff}
+.fx footer .fx-primary:hover:not(:disabled){background:#354bc5;color:white}
+.fx-extra{width:100%;max-width:1000px;margin:auto}
+.fx-extra footer{padding:16px 0;border:none}
+.fx-file{border:1px dashed #bfcaf0;border-radius:10px;text-align:center;padding:36px 10px;background:#fafbff;overflow-wrap:anywhere}
+.fx-file img{max-height:265px;max-width:100%;object-fit:contain;margin:0 auto 16px}
+.fx-choose{display:inline-block;position:relative;overflow:hidden;cursor:pointer}
+.fx-choose input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.fx .fx-json{height:48vh;font:14px/1.6 Consolas,monospace}
+.fx-wait{padding:25px}
+.fx-picker>div{flex-wrap:wrap;margin:10px 0;gap:7px}
+.case-editor .fx-picker select{width:auto;flex:1;min-width:96px}
+.fx-picker button{font-size:13px;padding:5px 8px}
+.fx-use{border-radius:7px;background:#f3f6ff;padding:10px;margin-bottom:10px}
+.fx-use>div{padding:4px;flex-wrap:wrap;overflow-wrap:anywhere}
+.fx-use b{font-weight:500;user-select:text}
+.fx-use p{color:#b34f24}
+@container (max-width:720px){
+.fx nav{gap:20px}
+.fx fieldset{gap:12px}
+.fx-title span{display:none}
+}
+@container (max-width:470px){
+.fx fieldset{grid-template-columns:1fr}
+.fx footer{gap:7px}
+.fx footer button{padding:6px 9px}
+.fx footer span{order:-1;width:100%}
+}
+
+.fx header span{margin-left:auto}
+.fx header button,.fx-title button{display:inline-flex;align-items:center;gap:6px;color:#4659c5;font-size:13px;border-radius:6px;padding:6px 10px}
+.fx header button{border:1px solid #e0e4f7;margin-left:8px}
+.fx header button[aria-pressed=true],.fx-title button:hover,.fx header button:hover{background:#eef1ff}
+.fx-main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;flex:1}
+.fx .fx-label small{font-size:11px;line-height:18px;border-radius:4px;padding:0 6px;background:#eef2ff;color:#4659ba;margin-left:6px}
+.fx .fx-label button{margin-left:auto}
+.fx .fx-label button:hover{color:#384fc6}
+.fx .fx-scroll input[readonly]{color:#394e80;background:#f7f9fe;border-color:#e1e7f7;font-variant-numeric:tabular-nums}
+.fx-title{flex-wrap:wrap;gap:5px}
+.fx-title button{padding-inline:6px}
+.fx .fx-scroll{padding-top:18px}
+.fx-use>div b{overflow-wrap:anywhere;user-select:all}
+@container (max-width:730px){
+  .fx fieldset>div:has(#fx-email){grid-column:1/-1}
+  .fx nav{padding-inline:17px;gap:clamp(12px,4cqw,24px)}
+  .fx header{padding:11px 17px 4px}
+  .fx fieldset{gap:13px 16px}
+}
+@container (max-width:490px){
+  .fx header span{display:none}
+  .fx-title h3{font-size:15px}
+}
+
+.fx .fx-label{justify-content:flex-start;gap:4px}
+.fx .fx-ref{display:inline-flex;align-items:center;gap:7px;max-width:100%;color:#5668a4;font-size:12px;line-height:19px;text-align:left;white-space:normal;margin-top:2px;user-select:all}
+.fx-ref svg{flex:none;color:#8994b8}
+.fx .fx-ref:is(:hover,:focus-visible){color:#304ac6;text-decoration:underline}
+.fx .fx-ref code,.fx-use code{font-family:Consolas,monospace;overflow-wrap:anywhere}
+.fx-use code{font-size:13px;color:#4559a4}
+.fx .fx-scroll input[readonly]{margin-top:4px}
+.fx fieldset>div{min-width:0}
+.fx fieldset{gap:14px 24px}
+@container (max-width:730px){.fx fieldset{gap:12px 16px}}

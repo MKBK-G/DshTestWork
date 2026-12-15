@@ -1,0 +1,4 @@
+interface:
+  display_name: "失败问题处理"
+  short_description: "失败归因、报错、超时、阻塞、疑似 Bug、缺陷草稿、查重、复测"
+  default_prompt: "使用 $case-triage 分析当前用例最近执行失败的原因，区分阻塞和疑似缺陷。"

@@ -1,0 +1,18 @@
+{
+  "normalUser": "",
+  "normalEmail": "",
+  "disabledUser": "",
+  "selectors": {
+    "loginError": "",
+    "forgotEmail": "",
+    "sendCode": "",
+    "code": "",
+    "newPassword": "",
+    "confirmPassword": "",
+    "resetSubmit": ""
+  },
+  "expected": {
+    "wrongPasswordError": "",
+    "disabledError": ""
+  }
+}

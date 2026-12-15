@@ -5,13 +5,15 @@ const accountRoles = [
   { id: "operations", name: "运营端" },
   { id: "enterprise", name: "企业端" },
   { id: "government", name: "政府端" },
+  { id: "testNormal", name: "专用正常账号" },
+  { id: "testDisabled", name: "专用停用账号" },
 ] as const;
 type Environment = (typeof environments)[number];
 type AccountRole = (typeof accountRoles)[number]["id"];
 type TestAccount = { username: string; password: string };
 const emptyAccount: TestAccount = { username: "", password: "" };
 const addressFields = {
-  baseUrl: "接口基础地址",
+  baseUrl: "网页地址",
   prototypeUrl: "原型图地址",
   docsUrl: "接口文档地址",
 } as const;
@@ -61,6 +63,7 @@ function isWebAddress(value: string) {
   }
 }
 
+import {Eye,useReveal} from './Eye'
 export default function SettingsPage({
   settings,
   onSave,
@@ -70,12 +73,12 @@ export default function SettingsPage({
 }) {
   const [draft, setDraft] = useState(settings);
   const [error, setError] = useState("");
+  const eye=useReveal(draft.environment)
   const dirty =
     draft.environment !== settings.environment ||
     draft.baseUrl !== settings.baseUrl ||
     draft.docsUrl !== settings.docsUrl ||
     draft.prototypeUrl !== settings.prototypeUrl ||
-    draft.mockJson !== settings.mockJson ||
     environments.some((environment) =>
       accountRoles.some(({ id }) => {
         const previous = settings.accounts[environment]?.[id] ?? emptyAccount;
@@ -109,18 +112,6 @@ export default function SettingsPage({
     setError("");
   }
 
-  function normalizedMock() {
-    return JSON.stringify(parseMockData(draft.mockJson), null, 2);
-  }
-
-  function showMockError(error: unknown) {
-    setError(
-      error instanceof Error && !(error instanceof SyntaxError)
-        ? error.message
-        : "Mock 数据不是有效的 JSON，请检查引号、逗号和括号。",
-    );
-  }
-
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = { ...draft };
@@ -133,13 +124,6 @@ export default function SettingsPage({
         document.getElementById(`settings-${field}`)?.focus();
         return;
       }
-    }
-    try {
-      next.mockJson = normalizedMock();
-    } catch (error) {
-      showMockError(error);
-      document.getElementById("settings-mockJson")?.focus();
-      return;
     }
     setDraft(next);
     setError("");
@@ -171,7 +155,7 @@ export default function SettingsPage({
       <header className="settings-heading">
         <div>
           <h2 id="settings-title">工作台设置</h2>
-          <p>管理测试环境、三端测试账号、外部资源和接口 Mock 响应。</p>
+          <p>管理测试环境、三端测试账号和外部资源。</p>
         </div>
         <button
           className="settings-save"
@@ -201,7 +185,7 @@ export default function SettingsPage({
                   </select>
                   <small>所选环境会显示在工作台顶部。</small>
                 </label>
-                {address("baseUrl", "https://api.example.com", "用于左侧「网页」入口的嵌入预览。")}
+                {address("baseUrl", "https://tec.vlanddigital.com/model-hub-admin/", "用于左侧「网页」。海纳测试站的接口路径单独使用 /model-hub-api/admin-api/。")}
               </div>
             </section>
 
@@ -211,7 +195,7 @@ export default function SettingsPage({
                 <span className="settings-account-environment">{draft.environment}</span>
               </div>
               <p>
-                为当前环境分别配置三端账号。密码仅在当前页面会话中保留，不会发送或用于自动登录。
+                账号仅在本页会话保留。SMK-01 使用三端账号，SMK-02 请另配专用正常和停用账号。授权后仅向本机执行器提供本轮所需资料。
               </p>
               <div className="settings-fields">
                 {accountRoles.map(({ id, name }) => {
@@ -222,7 +206,7 @@ export default function SettingsPage({
                       <label>
                         <span>账号</span>
                         <input
-                          aria-label={`${name}账号`}
+                          aria-label={name.endsWith('账号')?name:name+'账号'}
                           value={account.username}
                           onChange={(event) => updateAccount(id, "username", event.target.value)}
                           placeholder="登录名、手机号或邮箱"
@@ -230,17 +214,16 @@ export default function SettingsPage({
                           spellCheck={false}
                         />
                       </label>
-                      <label>
-                        <span>密码</span>
-                        <input
-                          aria-label={`${name}密码`}
-                          type="password"
-                          value={account.password}
-                          onChange={(event) => updateAccount(id, "password", event.target.value)}
-                          placeholder="输入测试账号密码"
-                          autoComplete="new-password"
-                        />
-                      </label>
+                      <div style={{display:'grid',gap:'4rem',minWidth:0}}>
+                        <label htmlFor={'pass-'+id}><span>密码</span></label>
+                        <div className="dsh-secret">
+                          <input id={'pass-'+id} aria-label={name+'密码'} type={eye.key===id?'text':'password'}
+                            value={account.password} spellCheck={false}
+                            onChange={(event) => updateAccount(id, "password", event.target.value)}
+                            placeholder="输入测试账号密码" autoComplete="new-password"/>
+                          <Eye label={name+'密码'} open={eye.key===id} click={()=>eye.toggle(id)}/>
+                        </div>
+                      </div>
                     </fieldset>
                   );
                 })}
@@ -263,39 +246,6 @@ export default function SettingsPage({
               </div>
             </section>
 
-            <section className="settings-section" aria-labelledby="settings-mock">
-              <div className="settings-section-heading">
-                <h3 id="settings-mock">Mock 数据</h3>
-                <button
-                  type="button"
-                  className="settings-secondary"
-                  onClick={() => {
-                    try {
-                      update("mockJson", normalizedMock());
-                    } catch (error) {
-                      showMockError(error);
-                    }
-                  }}
-                >
-                  格式化 JSON
-                </button>
-              </div>
-              <p id="settings-mock-hint">
-                以「请求方法 + 路径」为键填写 JSON，例如{" "}
-                <code>GET /portal/home/company/progress</code>
-                。保存后可在对应接口详情中预览，不会替换真实响应。
-              </p>
-              <textarea
-                id="settings-mockJson"
-                aria-label="Mock 数据 JSON"
-                aria-describedby="settings-mock-hint"
-                value={draft.mockJson}
-                onChange={(event) => update("mockJson", event.target.value)}
-                placeholder={'{\n  "GET /portal/home/company/progress": { "status": "pending" }\n}'}
-                spellCheck={false}
-                rows={7}
-              />
-            </section>
           </div>
         </div>
 
@@ -306,7 +256,7 @@ export default function SettingsPage({
                 {error}
               </p>
             ) : (
-              <p>环境、地址和 Mock 数据保存在本地，账号与密码仅在本次会话中保留。</p>
+              <p>环境和地址保存在本地，账号与密码仅在本次会话中保留。</p>
             )}
           </div>
           <div className="settings-buttons">

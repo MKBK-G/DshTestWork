@@ -1528,3 +1528,12 @@ input::placeholder {
     display: none;
   }
 }
+.website-header h2 { margin-right:auto }
+.website-header span[role=status] {color:#69758c;font-size:12rem}
+.website-header button {padding:4rem 9rem;border:1px solid #e3e7f8;border-radius:5rem;font-size:12rem;color:#4755a1}
+.website-header button:hover {background:#eef0fb}
+.website-slot {display:flex;min-height:0;flex:1;overflow:hidden}
+@media (max-width:480px) { .website-header span[role=status] {display:none} }
+.website-issue { display:flex;flex:none;gap:8rem;align-items:center;justify-content:space-between;padding:7rem 14rem;font-size:13rem;background:#fff5f0;color:#9d321d;border-bottom:1px solid #f6d3c5; }
+.website-issue button { flex:none;border:1px solid #e6ad99;border-radius:5rem;background:white;padding:3rem 8rem;color:inherit; }
+.website-issue button:hover { background:#fffaf8; }

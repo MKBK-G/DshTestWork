@@ -1,0 +1,4 @@
+interface:
+  display_name: "测试流程"
+  short_description: "执行、预检、跑通用例、回归、导入后检查、汇总测试报告"
+  default_prompt: "使用 $case-run 检查当前用例的执行条件，列出未就绪项，不做真实写入。"

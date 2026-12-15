@@ -5,19 +5,20 @@ import type { ModuleGroup, TestCase } from "./test-case-model";
 type ReportCase = Pick<TestCase, "category" | "module" | "status">;
 
 function progress(cases: ReportCase[]) {
-  const totals = { passed: 0, failed: 0, running: 0 };
+  const totals = { passed: 0, failed: 0, running: 0, blocked: 0 };
   for (const testCase of cases) totals[testCase.status]++;
   return totals;
 }
 
 function StatusCells({ cases }: { cases: ReportCase[] }) {
-  const { passed, failed, running } = progress(cases);
+  const { passed, failed, running, blocked } = progress(cases);
   return (
     <>
       <td>{cases.length}</td>
       <td className="case-status passed">{passed}</td>
       <td className="case-status failed">{failed}</td>
       <td className="case-status running">{running}</td>
+      <td className="case-status blocked">{blocked}</td>
     </>
   );
 }
@@ -51,18 +52,19 @@ export default function TestReport({
     { label: "通过", value: totals.passed, style: "passed" },
     { label: "失败", value: totals.failed, style: "failed" },
     { label: "未执行", value: totals.running, style: "running" },
+    { label: "阻塞", value: totals.blocked, style: "blocked" },
     { label: "缺陷单", value: bugCount, style: "open" },
   ];
 
   function exportReport() {
     const counts = (rows: ReportCase[]) => {
-      const { passed, failed, running } = progress(rows);
-      return [rows.length, passed, failed, running];
+      const { passed, failed, running, blocked } = progress(rows);
+      return [rows.length, passed, failed, running, blocked];
     };
     const date = new Date().toLocaleDateString("sv-SE", {timeZone:"Asia/Shanghai"});
     downloadCsv(`测试报告-${date}.csv`, [
       ["测试报告", "当前环境", environment],
-      ["层级", "分类", "模块", "总数", "通过", "失败", "未执行", "缺陷单"],
+      ["层级", "分类", "模块", "总数", "通过", "失败", "未执行", "阻塞", "缺陷单"],
       ["总览", "", "", ...counts(cases), bugCount],
       ...groups.flatMap((group) => [
         ["分类", group.name, "", ...counts(group.cases), ""],
@@ -106,7 +108,7 @@ export default function TestReport({
             <table className="report-table">
               <colgroup>
                 <col className="report-module-column" />
-                <col span={4} />
+                <col span={5} />
               </colgroup>
               <thead>
                 <tr>
@@ -115,6 +117,7 @@ export default function TestReport({
                   <th scope="col">通过</th>
                   <th scope="col">失败</th>
                   <th scope="col">未执行</th>
+                    <th scope="col">阻塞</th>
                 </tr>
               </thead>
               {groups.map(({ name, modules, cases: groupCases }) => {
