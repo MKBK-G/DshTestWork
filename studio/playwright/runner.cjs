@@ -64,11 +64,11 @@ function begin(x,keepAlive=false,requestCode){
    let result
    try{
    if(program?.login)result=await require('./smk01.cjs').run({mode,progress,accounts:x.accounts})
-   else if(program?.workflow)result=await (x.id==='SMK-02'?require('./smk02.cjs'):script).run(null,{mode,progress,workflow:program.workflow,fields,requestCode})
+   else if(program?.workflow)result=await (x.id==='SMK-02'?require('./smk02.cjs'):script).run(null,{mode,progress,workflow:program.workflow,fields,requestCode,accounts:x.id==='SMK-05'?x.accounts:undefined})
     else if(x.id==='SMK-02')result=await require('./smk02.cjs').run(null,{mode,progress,fields,requestCode})
-   else if(program)result=await generated.run(program,original,initial,mode,progress)
+   else if(program)result=await generated.run(program,original,initial,mode,progress,x.accounts)
    else if(x.id!=='SMK-05')result=await require('./portal.cjs').run(x.id,progress)
-   else result=await script.run(null,{mode,progress})
+   else result=await script.run(null,{mode,progress,accounts:x.accounts})
    }catch{
      result={status:'阻塞',category:'脚本待修复',checks:[],missing:[work.stage],evidence:'脚本异常 · '+work.stage}
    }

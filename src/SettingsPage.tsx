@@ -195,7 +195,7 @@ export default function SettingsPage({
                 <span className="settings-account-environment">{draft.environment}</span>
               </div>
               <p>
-                账号仅在本页会话保留。SMK-01 使用三端账号，SMK-02 请另配专用正常和停用账号。授权后仅向本机执行器提供本轮所需资料。
+                同一环境的所有用例共享这里的账号，执行时按角色取用。账号和密码仅在当前页面会话保留。改密、停用验证请使用专用测试账号。
               </p>
               <div className="settings-fields">
                 {accountRoles.map(({ id, name }) => {

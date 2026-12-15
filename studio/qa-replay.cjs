@@ -42,7 +42,11 @@ async function main(){
       assert.equal(args.id,'SMK-05')
       assert.equal(h['x-replay-proof'],crypto.createHmac('sha256',fakeKey).update('dsh-playwright-v1\n'+body).digest('hex'))
       assert(!h['x-key']&&!body.includes(fakeKey))
-      if(args.action==='start'){starts++;result=null;used=args.mode;assert.equal(args.version,version);return r.fulfill({json:{runId:'offline-'+starts}})}
+      if(args.action==='start'){
+        assert.deepEqual(Object.keys(args.accounts).sort(),['government','operations'])
+        assert.equal(args.accounts.operations.password,'运营端-example')
+        assert.equal(args.accounts.government.username,'政府端-user')
+        starts++;result=null;used=args.mode;assert.equal(args.version,version);return r.fulfill({json:{runId:'offline-'+starts}})}
       if(!result){
         const s=read()
         result={id:'SMK-05',rev:s.rev,runId:'offline-'+starts,version,mode:labels[used],time:new Date().toISOString(),checks:['模拟目标行'],missing:[],status:'通过',evidence:'隔离测试，仅内存'}
@@ -54,12 +58,20 @@ async function main(){
     if(u.origin!==local)return r.abort()
     if(req.method()==='GET')return r.fulfill({path:path.join(dist,u.pathname==='/'?'index.html':u.pathname)})
     const args=req.postDataJSON(),s=read()
+    if(u.pathname==='/save')assert.deepEqual(args.settings.accounts,{})
     const routes={'/save':()=>save(args),'/select':()=>true,'/rev':()=>s.rev,'/load':()=>s,'/history':()=>history(args.id),'/plan':()=>plan(s.cases.find(c=>c.id===args.id),s)}
     if(!routes[u.pathname])return r.abort()
     return r.fulfill({json:routes[u.pathname]()})
   })
   await p.goto(local+'/#'+fakeKey)
   const button=name=>p.getByRole('button',{name,exact:true})
+  await button('工作台设置').click()
+  for(const label of ['运营端','政府端','企业端']){
+    await p.getByLabel(label+'账号',{exact:true}).fill(label+'-user')
+    await p.getByLabel(label+'密码',{exact:true}).fill(label+'-example')
+  }
+  await p.locator('#workbench-settings-form button[type=submit]').click()
+  await button('测试用例').click()
   await button(entry.title).click()
   const more=button('选择执行方式')
   assert.deepEqual(await p.locator('.qa-flow>nav button').allTextContents(),['执行前检查','链路分析','测试用例','执行记录'])

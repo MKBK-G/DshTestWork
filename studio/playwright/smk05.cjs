@@ -65,7 +65,7 @@ async function search(p, pattern, value) {
   await field.fill(value)
   await field.press('Enter')
 }
-async function signIn(p,role,d) {
+async function signIn(p,role,d,accounts) {
   const gov=role==='gov'
   const ready=gov?text(p,d.org):visible(p.getByRole('menuitem',{name:'机关管理',exact:true}))
   await p.goto(site+(gov?'government/dataDashboard':'operation/office'),{waitUntil:'domcontentloaded'})
@@ -74,14 +74,22 @@ async function signIn(p,role,d) {
   if(await login.isVisible()){
     ensure(p.url().startsWith(site+'login'),'登录地址异常')
     const password=visible(p.getByPlaceholder('请输入登录密码',{exact:true}))
-    const user=gov?d.adminPhone:process.env.DSH_SMK05_OPS_USER||'admin'
-    const secret=gov?process.env.DSH_SMK05_GOV_PASSWORD:process.env.DSH_SMK05_OPS_PASSWORD
+    const roleName=gov?'政府端':'运营端'
+    const account=gov?accounts?.government:accounts?.operations
+    const configured=account?.username?.trim()
+    const hint='请在工作台「设置 → 测试环境」填写'+roleName+'账号和密码，保存后重新执行'
+    if(account){
+      ensure(configured && account.password,hint)
+      ensure(!gov || configured===d.adminPhone,'政府端账号与本次机关管理员不一致，请在设置中核对政府端账号')
+    }
+    const user=configured||(gov?d.adminPhone:process.env.DSH_SMK05_OPS_USER||'admin')
+    const secret=account?.password||(gov?process.env.DSH_SMK05_GOV_PASSWORD:process.env.DSH_SMK05_OPS_PASSWORD)
     if(secret){
       await login.fill(user)
       await password.fill(secret)
     }else{
       ensure(await login.inputValue()===user && await p.locator('input[type=password]:visible:not(:placeholder-shown)').count()===1,
-        (gov?'政府端':'运营端')+'专用会话失效，缺少运行时登录配置')
+        roleName+'会话已失效。'+hint)
     }
     await button(p,'登录')
     await ready.first().waitFor().catch(()=>{throw new Stop((gov?'政府端':'运营端')+'登录未完成，请检查验证要求或测试身份')})
@@ -111,8 +119,8 @@ async function lookup(p,value,api,pattern=/搜索/) {
   return body
 }
 const exactRow=async(p,...values)=>unique(values.reduce((l,v)=>l.filter({hasText:v}),visible(p.locator('tbody tr'))))
-async function stageOne({ops:p,d}) {
-  await signIn(p,'ops',d)
+async function stageOne({ops:p,d,accounts}) {
+  await signIn(p,'ops',d,accounts)
   await visit(p,'operation/office',/搜索机关/)
   await lookup(p,d.org,'/ops/government/page')
   const r=await exactRow(p,d.org,'正常',d.orgContact)
@@ -187,8 +195,8 @@ async function bind({ops:p,d}) {
     await box.waitFor({state:'hidden'})
   }
 }
-async function directory({gov:p,d,mode}) {
-  await signIn(p,'gov',d)
+async function directory({gov:p,d,mode,accounts}) {
+  await signIn(p,'gov',d,accounts)
   const tip=visible(p.getByRole('dialog')).filter({hasText:'初始密码'})
   if(await tip.first().waitFor({timeout:1600}).then(()=>true,()=>false))await button(tip,'取消')
   await text(p,d.org).first().waitFor()
@@ -220,9 +228,9 @@ async function directory({gov:p,d,mode}) {
 
 // Interface mode: build authenticated read requests in isolated role contexts.
 // No response from the page is reused as a successful API assertion.
-async function prepareApi({ops:p,gov:g,d,progress}) {
+async function prepareApi({ops:p,gov:g,d,progress,accounts}) {
   progress('Playwright 准备运营端只读请求')
-  await signIn(p,'ops',d)
+  await signIn(p,'ops',d,accounts)
   for(const [path,pattern,key,route] of [
     ['operation/office',/搜索机关/,d.org,'/ops/government/page'],
     ['operation/office',/搜索机关/,d.org,'/ops/government/page'],
@@ -243,7 +251,7 @@ async function prepareApi({ops:p,gov:g,d,progress}) {
     await box.waitFor({state:'hidden'})
   }
   progress('Playwright 准备政府端只读请求')
-  await signIn(g,'gov',d)
+  await signIn(g,'gov',d,accounts)
   const tip=visible(g.getByRole('dialog')).filter({hasText:'初始密码'})
   if(await tip.first().waitFor({timeout:1600}).then(()=>true,()=>false))await button(tip,'取消')
   await g.getByRole('menuitem',{name:'企业信息查看',exact:true}).click()
@@ -269,7 +277,7 @@ async function execute(ctx){
     }
     if(mode!=='ui'){
       current='接口自动化'
-      try{for(const id of await api.runApi({...ctx,requests},checks))events.push({id,http:200,business:true})}
+      try{for(const id of await api.runApi({ops,gov,d,requests,workflow,progress,mode},checks))events.push({id,http:200,business:true})}
       catch(e){throw new Stop('接口未匹配或断言异常 '+(e.message.match(/\d\.\d/)?.[0]||''))}
       checks.push('已有申请，不重放创建、验证码、上传、审批和绑定写入。邮件只核验页面。')
     }
@@ -280,7 +288,7 @@ async function execute(ctx){
     return result('阻塞',current+' · '+hint)
   }finally{stop.forEach(f=>f());requests.clear()}
 }
-async function run(_page,{progress=()=>{},mode='combined',workflow}={}){
+async function run(_page,{progress=()=>{},mode='combined',workflow,accounts}={}){
   const contexts=[]
   try{
     const d=input(localInput(),workflow)
@@ -304,13 +312,13 @@ async function run(_page,{progress=()=>{},mode='combined',workflow}={}){
       return p
     }
     const ops=await fresh('ops'),gov=await fresh('gov'),portal=await fresh('')
-    return await execute({ops,gov,portal,progress,mode,workflow,d})
+    return await execute({ops,gov,portal,progress,mode,workflow,d,accounts})
   }catch(e){
     const evidence=e instanceof Stop?e.message:'后台浏览器或资料初始化失败，请检查专用会话占用'
     return {status:'阻塞',evidence,checks:[],missing:[evidence],category:'执行条件'}
   }finally{await Promise.allSettled(contexts.map(c=>c.close()))}
 }
-module.exports={site,recipe,run,execute,input}
+module.exports={site,recipe,run,execute,input,signIn}
 if(require.main===module){
   const mode=process.argv[2]
   if(!['ui','api','combined'].includes(mode))process.exitCode=2

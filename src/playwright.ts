@@ -5,7 +5,7 @@ import registry from './run-modes.json'
 export const modes=['ui','api','combined'] as const
 export type RunMode=typeof modes[number]
 export const labels={ui:'UI 自动化执行',api:'接口自动化执行',combined:'UI + 接口联合执行'}
-type Binding={effects?:Record<string,string[]>,error?:string,custom?:boolean,scriptId?:string,editing?:boolean,version:string,modes:RunMode[],default?:RunMode}
+type Binding={accountRoles?:Record<string,string[]>,effects?:Record<string,string[]>,error?:string,custom?:boolean,scriptId?:string,editing?:boolean,version:string,modes:RunMode[],default?:RunMode}
 export const supported=(id:string)=>(Object.hasOwn(registry,id)?(registry as Record<string,Binding>)[id]:undefined)
 export const replayId='SMK-05'
 export const replayVersion=registry[replayId].version
@@ -38,7 +38,7 @@ export async function replay(id:string,rev:number,progress:(message:string)=>voi
     throw Error('当前用例有更新，请刷新后核对脚本与验收方案')
   const approval=await permission(id,mode,binding,accounts,trialId?'replay':'start')
   if(!approval&&!trialId&&generated&&(id==='SMK-02'||generated.custom||!supported(id))&&!window.confirm(id==='SMK-02'&&mode!=='api'?'本次将发送验证码并重置专用测试账号密码。确认具备授权、专用资料和恢复方案？':'仅在测试环境运行已核对的'+labels[mode]+'，请确认页面操作和接口查询范围。'))throw Error('已取消执行')
-  const {runId}=await command({id,rev,version:plan.version,mode,scriptId:binding.scriptId,action:'start',approval,trialId,confirmRepeat:!!trialId&&id==='SMK-02',accounts:id==='SMK-01'?testAccounts(accounts):undefined})
+  const {runId}=await command({id,rev,version:plan.version,mode,scriptId:binding.scriptId,action:'start',approval,trialId,confirmRepeat:!!trialId&&id==='SMK-02',accounts:executionAccounts(id,accounts,binding,mode)})
   const deadline=Date.now()+(id===replayId?7200000:600000)
   while(Date.now()<deadline){
     await wait(800)
@@ -66,15 +66,25 @@ export async function replay(id:string,rev:number,progress:(message:string)=>voi
   throw Error('暂未收到执行结果，请在执行记录中核对本批次')
 }
 
-function testAccounts(accounts:any){
- for(const [role,name] of Object.entries({operations:'运营端',enterprise:'企业端',government:'政府端'}))
-   if(!accounts?.[role]?.username?.trim()||!accounts[role].password)throw Error('请先在设置 → 测试环境填写'+name+'账号和密码')
- return {operations:accounts.operations,enterprise:accounts.enterprise,government:accounts.government}
+function executionAccounts(id:string,accounts:any,binding:Binding,mode:RunMode){
+ const labels={operations:'运营端',enterprise:'企业端',government:'政府端'}
+ const roles=id==='SMK-01'?Object.keys(labels):id==='SMK-05'?['operations','government']:binding.accountRoles?.[mode]||[]
+ const selected:Record<string,{username:string,password:string}>={}
+ for(const [role,label] of Object.entries(labels)){
+   if(!roles.includes(role))continue
+   const item=accounts?.[role]
+   // SMK-05 can reuse a still valid dedicated session without a fresh password.
+   if(id==='SMK-05'&&!item?.username?.trim()&&!item?.password)continue
+   if(id!=='SMK-05'&&(!item?.username?.trim()||!item.password))
+     throw Error('请先在设置 → 测试环境填写'+label+'账号和密码')
+   selected[role]={username:item.username?.trim(),password:item.password}
+ }
+ return Object.keys(selected).length?selected:undefined
 }
 export async function trial(id:string,draft:any,binding:any,accounts:any,progress:(s:string)=>void){
  const {rev,version}=await rpc('plan',{id})
  const approval=await permission(id,binding.requiredMode,binding,accounts,'trial')
- const {runId}=await command({approval,action:'trial',mode:binding.requiredMode,id,rev,version,draft,scriptId:binding.scriptId,accounts:id==='SMK-01'?testAccounts(accounts):undefined})
+ const {runId}=await command({approval,action:'trial',mode:binding.requiredMode,id,rev,version,draft,scriptId:binding.scriptId,accounts:executionAccounts(id,accounts,binding,binding.requiredMode)})
  const deadline=Date.now()+600000
  while(Date.now()<deadline){
    await wait(800)

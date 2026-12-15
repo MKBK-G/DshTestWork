@@ -11,6 +11,7 @@ const route=p=>{
  if(u.href.startsWith(site)&&!u.search&&!u.hash)return u.href
 }
 const scripts=require('./scripts.cjs')
+const shared=require('./accounts.cjs')
 function compile(c,s,p){
  const saved=c.automationScripts
  if(saved){
@@ -87,7 +88,7 @@ function compile(c,s,p){
    if(!b&&route(st.path)&&(click||seen)){
      const text=seen?.[1]||(click[1]==='登录'?'统一登录':null)
      if(text){
-       pages.push({url:route(st.path),actions:click?[{type:'click',text:click[1]}]:[],text})
+       pages.push({account:shared.roleFor(st.role,st.path),url:route(st.path),actions:click?[{type:'click',text:click[1]}]:[],text})
        ui.push(st.title+' · '+st.action+' · 断言可见「'+text+'」')
        continue
      }
@@ -95,7 +96,7 @@ function compile(c,s,p){
    const url=b?.navigate?route(b.url||st.path):null
    const ok=b&&!b.html&&b.path===st.path&&b.action===st.action&&(i||url)&&(!b.navigate||url)&&typeof b.visible==='string'&&b.visible.trim()&&Array.isArray(b.actions||[])&&(b.actions||[]).every(a=>['click','fill','upload'].includes(a.type)&&a.selector)
    ui.push(st.title+' · '+st.action+(ok?' · 断言可见 '+b.visible:' · 待补测试站路径、操作或可见断言'))
-   if(ok)pages.push({url,actions:b.actions||[],visible:b.visible})
+   if(ok)pages.push({account:shared.roleFor(st.role,url||st.path),url,actions:b.actions||[],visible:b.visible})
  }
  if(!steps.length&&!ops.length){
    for(const l of lines){
@@ -103,7 +104,7 @@ function compile(c,s,p){
      const click=l.match(/^点击「([^」]+)」$/)
      const get=l.match(/^(GET \/[a-zA-Z0-9_/-]+)$/)
      if(get){ops.push(get[1]);continue}
-     if(path&&route(path[1]))pages.push({url:route(path[1]),actions:[]})
+     if(path&&route(path[1]))pages.push({account:shared.roleFor(null,path[1]),url:route(path[1]),actions:[]})
      else if(click&&pages.length)pages.at(-1).actions.push({type:'click',text:click[1]})
      else {unresolved=true;ui.push(l+' · 待关联原型与操作');pages.length=0;break}
      ui.push(l)
@@ -133,7 +134,7 @@ function compile(c,s,p){
      if(!nameOf(m)&&!aliases.has(k.split('.')[0]))reason='缺少上游变量 '+k
    }
    api.push(key+' · '+(reason||'HTTP '+(b.status||200)+' · 校验 '+Object.keys(b.expect).join('、')))
-   if(!reason){requests.push({key,method,path,...{body:b.body,query:b.path?.slice(path.length),as:b.as,expect:b.expect,status:b.status||200}});aliases.add('previous');if(b.as)aliases.add(b.as)}
+   if(!reason){requests.push({account:shared.roleFor(saved?.api[i]?.role,path),key,method,path,...{body:b.body,query:b.path?.slice(path.length),as:b.as,expect:b.expect,status:b.status||200}});aliases.add('previous');if(b.as)aliases.add(b.as)}
  }
  if(!ui.length)ui.push('未关联原型操作路径')
  if(!api.length)api.push('未关联接口链路')
@@ -143,6 +144,7 @@ function compile(c,s,p){
  if(modes.length===2)modes.push('combined')
  info.default=modes.at(-1)
  if(!ready)info.scope=unresolved?'尚有步骤未解析，请在编辑用例中补充链路。':c.id==='SMK-11'?'跨账号及邮件操作需专用执行器，邮件仅走页面。':'请核对测试环境和预期结果'
+ info.accountRoles=shared.required(pages,requests)
  return {info,pages,requests,bound:c}
 }
 // Recover only a strict locator collision with exactly one visible match.
@@ -154,9 +156,9 @@ async function uniqueVisible(loc,step,checks){
  checks.push('页面步骤 '+step+' · 自动排除隐藏的重复定位，已重新定位唯一可见元素')
  return visible
 }
-async function run(program,c,s,mode,progress){
+async function run(program,c,s,mode,progress,accounts){
  const checks=[],vars=new Map()
- let browser
+ const sessions=shared.sessions(accounts,apiRoot(s.settings),progress)
  const result=(status,evidence)=>({status,evidence,checks,missing:status==='通过'?[]:[evidence]})
  try{
    if(!apiRoot(s.settings)||!program.info.modes.includes(mode))return result('阻塞','当前模式未完成绑定')
@@ -175,7 +177,12 @@ async function run(program,c,s,mode,progress){
      const root=apiRoot(s.settings)
      const url=new URL(root+r.path.slice(1)+(r.query?value(r.query):''))
      if(!root||!url.href.startsWith(root)||url.hash)throw Error()
-     const request=()=>fetch(url,{method:r.method,redirect:'error',signal:AbortSignal.timeout(12000),headers:{'content-type':'application/json',...(process.env.DSH_TEST_TOKEN&&process.env.STUDIO_TEST!==':memory:'?{Authorization:'Bearer '+process.env.DSH_TEST_TOKEN}:{})},body:r.body?JSON.stringify(r.body,(_,v)=>value(v)):undefined})
+     const session=r.account?await sessions.get(r.account):undefined
+     const request=()=>{
+       const options={method:r.method,body:r.body?JSON.stringify(r.body,(_,v)=>value(v)):undefined}
+       if(session)return session.request(url,options)
+       return fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(12000),headers:{'content-type':'application/json'}})
+     }
      let response
      try{response=await request()}catch(e){
        if(r.method!=='GET'||!['TimeoutError','TypeError'].includes(e.name))throw e
@@ -192,14 +199,8 @@ async function run(program,c,s,mode,progress){
      checks.push(r.key+' · 状态与业务字段一致')
    }
    if(mode!=='api'){
-     browser=await require('playwright').chromium.launch({channel:'msedge',headless:true,chromiumSandbox:true})
-     const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false})
-     page.setDefaultTimeout(10000)
-     await page.context().route('**/*',route=>{
-       const req=route.request(),u=req.url()
-       return (u.startsWith(site)||u.startsWith(apiRoot(s.settings)))&&['GET','HEAD','OPTIONS'].includes(req.method())?route.continue():route.abort()
-     })
      for(const [i,b] of program.pages.entries()){
+       const {page}=await sessions.get(b.account)
        progress('页面步骤 '+(i+1))
        if(b.url&&!(await page.goto(b.url,{waitUntil:'domcontentloaded'}))?.ok())throw Error()
        for(const a of b.actions){
@@ -218,6 +219,6 @@ async function run(program,c,s,mode,progress){
    }
    return checks.length?result('通过','已完成 '+checks.length+' 项脚本核验'):result('阻塞','没有可执行断言')
  }catch{return result('阻塞','请核对数据、网络、只读权限或页面定位。已完成 '+checks.length+' 项')}
- finally{await browser?.close().catch(()=>{})}
+ finally{await sessions.close()}
 }
 module.exports={compile,run}
