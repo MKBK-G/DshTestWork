@@ -3,8 +3,9 @@ import ExecutionMenu from './ExecutionMenu'
 import Website from './Website'
 import FlowPanel from './FlowPanel'
 
+import {catalogCases} from "./catalog"
 import {initial,rpc} from './local'
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
 import CaseEditor from "./CaseEditor";
@@ -14,6 +15,7 @@ import SettingsPage, { defaultSettings, parseMockData } from "./SettingsPage";
 import TestReport from "./TestReport";
 import { downloadCsv } from "./download-csv";
 import {
+  catalogGroups,
   emptyTestCase,
   initialModuleGroups,
   moduleKey,
@@ -259,12 +261,15 @@ function EditableCaseField({
 }
 
 function useListState(initialId: string | null) {
+  const [selectedModules, setSelectedModules] = useState<string[]>([]);
+  const [appliedModules, setAppliedModules] = useState<string[]>([]);
   const [activeId, setActiveId] = useState(initialId);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("all");
   const [page, setPage] = useState(1);
   return {
+    selectedModules, setSelectedModules, appliedModules, setAppliedModules,
     activeId,
     setActiveId,
     selectedIds,
@@ -283,7 +288,8 @@ export default function App() {
   const [bugs, setBugs] = useState<Bug[]>(initial.bugs);
   const [removedCases, setRemovedCases] = useState<TestCase[]>([]);
   const [removedBugs, setRemovedBugs] = useState<Bug[]>([]);
-  const caseList = useListState(initial.cases[0]?.id ?? null);
+  const visibleCases = useMemo(() => catalogCases(cases), [cases]);
+  const caseList = useListState(visibleCases[0]?.id ?? null);
   const [editing, setEditing] = useState<{
     initial: TestCase;
     isNew: boolean;
@@ -291,12 +297,7 @@ export default function App() {
   } | null>(null);
   const nextSequence = useRef(1+Math.max(-1,...initial.cases.map((c:any)=>c.sequence)));
   const [moduleGroups, setModuleGroups] = useState<typeof initialModuleGroups>(initial.groups);
-  const moduleKeys = moduleGroups.flatMap(({ name, modules }) =>
-    modules.map((module) => moduleKey(name, module)),
-  );
   const bugList = useListState(null);
-  const [selectedModules, setSelectedModules] = useState<string[]>([]);
-  const [appliedModules, setAppliedModules] = useState<string[]>([]);
   const [moduleQuery, setModuleQuery] = useState("");
   const [expandedGroups, setExpandedGroups] = useState(["冒烟场景"]);
   const [pageSize, setPageSize] = useState(20);
@@ -312,6 +313,7 @@ export default function App() {
   const showDocs = view === "docs";
   const list = showBugs ? bugList : caseList;
   const {
+    selectedModules, setSelectedModules, appliedModules, setAppliedModules,
     activeId,
     setActiveId,
     selectedIds,
@@ -323,7 +325,23 @@ export default function App() {
     page,
     setPage,
   } = list;
-  const records: ListRecord[] = showBugs ? bugs : cases;
+  const sources = useMemo(() => new Map(visibleCases.map(c => [c.id, c])), [visibleCases]);
+  const visibleBugs = useMemo(() => bugs.flatMap(bug => {
+    const source = sources.get(bug.sourceId);
+    return source ? [{ ...bug, category: source.category, module: source.module }] : [];
+  }), [bugs, sources]);
+  const records: ListRecord[] = showBugs ? visibleBugs : visibleCases;
+  const sourceId = (row: ListRecord) => "sourceId" in row ? row.sourceId : row.id;
+  const example = "示例:SMK-05";
+  const inGroup = (row: ListRecord, name: string) =>
+    name === "示例" ? sourceId(row) === "SMK-05" : row.category === name;
+  const matchesModules = (row: ListRecord, keys: string[]) =>
+    !keys.length || keys.includes(moduleKey(row.category, row.module)) ||
+    (sourceId(row) === "SMK-05" && keys.includes(example));
+  const folders = [...catalogGroups(records), {
+    name: "示例" as const, modules: records.some(r => inGroup(r, "示例")) ? ["SMK-05"] : [],
+  }];
+  const moduleKeys = folders.flatMap(({name, modules}) => modules.map(m => moduleKey(name, m)));
   const itemName = showBugs ? "缺陷" : "用例";
   const statusOptions = Object.entries(showBugs ? bugStatuses : statuses);
   const [notice, setNotice] = useState("");
@@ -448,11 +466,10 @@ export default function App() {
   }
   const active = records.find(({ id }) => id === activeId);
   const linkedBug =
-    active && showCases ? bugs.find(({ sequence }) => sequence === active.sequence) : undefined;
+    active && showCases ? visibleBugs.find(bug => bug.sourceId === active.id) : undefined;
   const filtered = records.filter(
     (record) =>
-      (!appliedModules.length ||
-        appliedModules.includes(moduleKey(record.category, record.module))) &&
+      matchesModules(record, appliedModules) &&
       (scope === "all" ||
         (scope === "selected" ? selectedIds.includes(record.id) : record.status === scope)) &&
       `${record.id} ${record.title} ${"sourceId" in record ? record.sourceId : ""}`
@@ -546,12 +563,9 @@ export default function App() {
 
   function revealRecord(record: ListRecord) {
     const targetList = "sourceId" in record ? bugList : caseList;
-    if (
-      appliedModules.length &&
-      !appliedModules.includes(moduleKey(record.category, record.module))
-    ) {
-      setAppliedModules([]);
-      setSelectedModules([]);
+    if (!matchesModules(record, targetList.appliedModules)) {
+      targetList.setAppliedModules([]);
+      targetList.setSelectedModules([]);
     }
     targetList.setQuery("");
     targetList.setScope("all");
@@ -563,7 +577,7 @@ export default function App() {
 
   function convertToBug(testCase: TestCase) {
     if (testCase.status !== "failed") return;
-    const existing = bugs.find(({ sequence }) => sequence === testCase.sequence);
+    const existing = visibleBugs.find(bug => bug.sourceId === testCase.id);
     if (existing) {
       revealRecord(existing);
       return;
@@ -617,7 +631,7 @@ export default function App() {
       setSelectedModules([]);
       caseList.setQuery("");
       caseList.setScope("all");
-      goToPage(Math.ceil((cases.length + 1) / pageSize));
+      goToPage(Math.ceil((visibleCases.length + 1) / pageSize));
     } else {
       setCases((previous) =>
         previous.map((record) => (record.sequence === testCase.sequence ? testCase : record)),
@@ -807,10 +821,10 @@ export default function App() {
                 type="button"
                 className="all-modules"
                 onClick={() =>
-                  setSelectedModules(selectedModules.length === moduleKeys.length ? [] : moduleKeys)
+                  setSelectedModules(moduleKeys.length > 0 && selectedModules.length === moduleKeys.length ? [] : moduleKeys)
                 }
               >
-                {selectedModules.length === moduleKeys.length ? "取消全选" : "全选"}
+                {moduleKeys.length > 0 && selectedModules.length === moduleKeys.length ? "取消全选" : "全选"}
               </button>
             </div>
             <label className="module-search">
@@ -832,8 +846,7 @@ export default function App() {
                 setActiveId(
                   records.find(
                     (item) =>
-                      !selectedModules.length ||
-                      selectedModules.includes(moduleKey(item.category, item.module)),
+                      matchesModules(item, selectedModules),
                   )?.id ?? null,
                 );
               }}
@@ -842,7 +855,7 @@ export default function App() {
               拉取所选模块
             </button>
             <div className="module-tree">
-              {moduleGroups.map(({ name, modules }, index) => {
+              {folders.map(({ name, modules }, index) => {
                 const query = moduleQuery.trim().toLowerCase();
                 const matchesGroup = name.toLowerCase().includes(query);
                 const matchingModules = matchesGroup
@@ -854,7 +867,7 @@ export default function App() {
                 const selectedCount = groupKeys.filter((key) =>
                   selectedModules.includes(key),
                 ).length;
-                const count = records.filter(({ category }) => category === name).length;
+                const count = records.filter(row => inGroup(row, name)).length;
                 const groupId = `case-module-group-${index}`;
                 return (
                   <div className="module-group" key={name}>
@@ -910,7 +923,7 @@ export default function App() {
                             <span className="module-count">
                               {
                                 records.filter(
-                                  (record) => record.category === name && record.module === module,
+                                  (record) => inGroup(record, name) && (name === "示例" || record.module === module),
                                 ).length
                               }
                             </span>
@@ -938,9 +951,9 @@ export default function App() {
         )}
         {view === "report" && (
           <TestReport
-            cases={cases}
-            moduleGroups={moduleGroups}
-            bugCount={bugs.length}
+            cases={visibleCases}
+            moduleGroups={catalogGroups(visibleCases)}
+            bugCount={visibleBugs.length}
             environment={settings.environment}
           />
         )}
@@ -1126,7 +1139,7 @@ export default function App() {
                 ))}
                 {!visible.length && (
                   <p className="empty">
-                    {showBugs && !bugs.length
+                    {showBugs && !visibleBugs.length
                       ? "暂无缺陷，可在失败用例的详情中转为缺陷。"
                       : `没有符合条件的${itemName}`}
                   </p>
@@ -1200,7 +1213,7 @@ export default function App() {
                 initial={editing.initial}
                 isNew={editing.isNew}
                 focusModule={editing.focusModule}
-                moduleGroups={moduleGroups}
+                moduleGroups={catalogGroups(visibleCases)}
                 onCancel={() => setEditing(null)}
                 onSave={saveCase}
               />
@@ -1267,13 +1280,11 @@ export default function App() {
                       <section className="case-field">
                         <h3>来源用例</h3>
                         <div className="case-field-value bug-source">
-                          {cases.some(({ sequence }) => sequence === active.sequence) ? (
+                          {sources.has(active.sourceId) ? (
                             <button
                               type="button"
                               onClick={() => {
-                                const source = cases.find(
-                                  ({ sequence }) => sequence === active.sequence,
-                                );
+                                const source = sources.get(active.sourceId);
                                 if (source) revealRecord(source);
                               }}
                             >

@@ -89,7 +89,7 @@ return log
 }finally{await browser?.close()}}
 ;(async()=>{
 if(cmd==='fields')return out(require('./fixture-refs.cjs').catalog())
-if(cmd==='list')return out(s.cases.filter(x=>!arg||[x.id,x.title,x.module,x.category].join(' ').includes(arg)).map(x=>[x.id,x.title,x.status]))
+if(cmd==='list')return out(require('../src/catalog.ts').catalogCases(s.cases).filter(x=>!arg||(arg==='示例'&&x.id==='SMK-05')||[x.id,x.title,x.module,x.category].join(' ').includes(arg)).map(x=>[x.id,x.title,x.status]))
 if(!c)throw Error('请选择用例或提供准确编号')
 if(cmd==='fixtures')return out(require('./fixture-input.cjs').check(c))
 if(cmd==='playwright'){

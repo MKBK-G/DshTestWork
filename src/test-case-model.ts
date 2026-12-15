@@ -9,11 +9,12 @@ export const statuses = {
   blocked: "阻塞",
 } as const;
 export type Status = keyof typeof statuses;
-export const categories = ["运营端", "企业端", "政府端", "冒烟场景", "回归场景","待评审","示例商城"] as const;
+export const categories = ["运营端", "企业端", "政府端", "冒烟场景", "回归场景","待评审"] as const;
 export type CaseCategory = (typeof categories)[number];
 export type ModuleGroup = { name: CaseCategory; modules: string[] };
 export type TestCase = (typeof initialCases)[number] & {
   sequence: number;
+  automationScripts?: unknown;
   category: CaseCategory;
   status: Status;
   apiChain: Stage[];
@@ -38,7 +39,7 @@ export const initialModuleGroups: ModuleGroup[] = categories.map((name) => ({
   ],
 }));
 
-export function moduleKey(category: CaseCategory, module: string) {
+export function moduleKey(category: CaseCategory | "示例", module: string) {
   return `${category}:${module}`;
 }
 
@@ -61,4 +62,11 @@ export function emptyTestCase(sequence: number, id: string): TestCase {
     apiChain: [],
     prototypePath: { steps: [] },
   };
+}
+
+export function catalogGroups(rows: Pick<TestCase, "category" | "module">[]): ModuleGroup[] {
+  return categories.map(name => ({
+    name,
+    modules: [...new Set(rows.filter(c => c.category === name).map(c => c.module))],
+  }));
 }
