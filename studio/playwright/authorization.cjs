@@ -1,9 +1,13 @@
 'use strict'
 const {randomUUID}=require('node:crypto')
 function risks(c,mode){
+ const scenario=require('./suite/spec.json')[c.id]
+ if(scenario)return ['只读前置检查，禁止业务写入。'+scenario.risk]
+ if(c.id==='SMK-03')return mode==='api'?['运营端只读查重，不重放写入']:['运营端只读查重','匿名门户校验表单；上传、短信和提交须另行确认，当前不放行']
  if(c.id==='SMK-05')return []
  if(c.id==='SMK-02')return mode==='api'?['登录正常测试账号并只读查询']:['验证异常登录拦截','发送一封验证码邮件','重置正常测试账号密码','校验原会话失效及新密码登录']
  if(c.id==='SMK-07')return mode==='api'?['企业端与运营端测试账号只读查询']:['提交一张 AI 图片生成任务并消耗测试积分','读取生成记录、费用中心与运营侧计费数据']
+ if(c.id==='SMK-09')return mode==='api'?['企业端测试账号只读查询']:['新建一条 AI 文本会话','发送一次文本对话并消耗测试积分','读取刷新后的历史会话与费用中心消耗明细']
  const text=[mode==='api'?'':c.prototypePath.steps.map(x=>x.action).join(' '),mode==='ui'?'':c.apiChain.flatMap(x=>x.operations).join(' ')].join(' ')
  return [['新增或创建',/新增|创建|\/(add|create)\b/i],['删除数据',/删除|DELETE |\/(remove|delete)\b/i],['修改密码',/改密|重置密码|\/password\/reset/i],['发送通知',/发送|获取验证码|\/send/i],['审批',/审核|审批|\/audit/i],['修改业务数据',/提交|编辑|保存|启用|停用|\/(edit|update|disable|enable)\b/i]].filter(([,p])=>p.test(text)).map(([label])=>label)
 }

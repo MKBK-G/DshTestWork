@@ -4,7 +4,7 @@ import Website from './Website'
 import FlowPanel from './FlowPanel'
 
 import {catalogCases} from "./catalog"
-import {initial,rpc} from './local'
+import {initial,rpc,accountVault} from './local'
 import { useEffect, useMemo, useRef, useState } from "react";
 import ApiReference, { apiOperationCount } from "./ApiReference";
 import CaseApiChain from "./CaseApiChain";
@@ -345,7 +345,7 @@ export default function App() {
   const itemName = showBugs ? "缺陷" : "用例";
   const statusOptions = Object.entries(showBugs ? bugStatuses : statuses);
   const [notice, setNotice] = useState("");
-  const [settings, setSettings] = useState<typeof defaultSettings>(initial.settings);
+  const [settings, setSettings] = useState<typeof defaultSettings>({...initial.settings,accounts:accountVault.accounts});
   const revision=useRef(initial.rev)
   const pending=useRef(Promise.resolve())
   const dirty=useRef(0)
@@ -963,9 +963,22 @@ export default function App() {
         {view === "settings" && (
           <SettingsPage
             settings={settings}
-            onSave={(next) => {
-              setSettings(next);
-              setNotice("设置已保存，账号仅本次有效");
+            onSave={async (next) => {
+              if (!accountVault.tag) throw Error("账号存储未就绪，请重启工作台并确认 Windows 用户。");
+              dirty.current++;
+              const clean={...next,accounts:{}};
+              const task=pending.current.then(async()=>{
+                if(syncError.current) throw Error("请刷新工作台后重试。");
+                const result=await rpc('settings-save',{settings:clean,accounts:next.accounts,tag:accountVault.tag,rev:revision.current});
+                revision.current=result.rev;
+                accountVault.tag=result.tag;
+                accountVault.accounts=next.accounts;
+                last.current=JSON.stringify([cases,bugs,moduleGroups,clean]);
+                setSettings(next);
+                setNotice("设置已保存，测试账号已在本机加密保存");
+              }).finally(()=>{dirty.current--});
+              pending.current=task.catch(()=>{});
+              await task;
             }}
           />
         )}

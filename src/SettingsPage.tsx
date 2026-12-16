@@ -69,8 +69,9 @@ export default function SettingsPage({
   onSave,
 }: {
   settings: WorkbenchSettings;
-  onSave: (settings: WorkbenchSettings) => void;
+  onSave: (settings: WorkbenchSettings) => Promise<void>;
 }) {
+  const [saving,setSaving]=useState(false);
   const [draft, setDraft] = useState(settings);
   const [error, setError] = useState("");
   const eye=useReveal(draft.environment)
@@ -112,8 +113,9 @@ export default function SettingsPage({
     setError("");
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(saving || !dirty)return;
     const next = { ...draft };
     for (const field of Object.keys(addressFields) as (keyof typeof addressFields)[]) {
       next[field] = draft[field].trim();
@@ -125,9 +127,11 @@ export default function SettingsPage({
         return;
       }
     }
-    setDraft(next);
+    setSaving(true);
     setError("");
-    onSave(next);
+    try { await onSave(next); setDraft(next); }
+    catch (e) { setError(e instanceof Error ? e.message : "保存失败，请重试"); }
+    finally { setSaving(false); }
   }
 
   function address(field: keyof typeof addressFields, placeholder: string, hint: string) {
@@ -161,13 +165,13 @@ export default function SettingsPage({
           className="settings-save"
           type="submit"
           form="workbench-settings-form"
-          disabled={!dirty}
+          disabled={!dirty || saving}
         >
           保存设置
         </button>
       </header>
 
-      <form id="workbench-settings-form" className="settings-form" noValidate onSubmit={save}>
+      <form inert={saving} id="workbench-settings-form" className="settings-form" noValidate onSubmit={save}>
         <div className="settings-scroller">
           <div className="settings-content">
             <section className="settings-section" aria-labelledby="settings-environment">
@@ -195,7 +199,7 @@ export default function SettingsPage({
                 <span className="settings-account-environment">{draft.environment}</span>
               </div>
               <p>
-                同一环境的所有用例共享这里的账号，执行时按角色取用。账号和密码仅在当前页面会话保留。改密、停用验证请使用专用测试账号。
+                同一环境的所有用例共享这里的账号，执行时按角色取用。点击「保存设置」后，账号和密码按环境加密保存在本机，重启后自动读取。改密、停用验证请使用专用测试账号。
               </p>
               <div className="settings-fields">
                 {accountRoles.map(({ id, name }) => {
@@ -256,14 +260,14 @@ export default function SettingsPage({
                 {error}
               </p>
             ) : (
-              <p>环境和地址保存在本地，账号与密码仅在本次会话中保留。</p>
+              <p>{saving ? "正在加密保存…" : "仅当前 Windows 用户可解密。清空账号和密码后保存即可移除。"}</p>
             )}
           </div>
           <div className="settings-buttons">
             <button
               type="button"
               className="settings-secondary"
-              disabled={!dirty}
+              disabled={!dirty || saving}
               onClick={() => {
                 setDraft(settings);
                 setError("");
@@ -271,7 +275,7 @@ export default function SettingsPage({
             >
               撤销修改
             </button>
-            <button className="settings-save" type="submit" disabled={!dirty}>
+            <button className="settings-save" type="submit" disabled={!dirty || saving}>
               保存设置
             </button>
           </div>

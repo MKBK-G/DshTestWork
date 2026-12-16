@@ -1,0 +1,760 @@
+{
+  "SMK-04": {
+    "version": "99c2895a286156c9",
+    "risk": "驳回重提需独立申请和本人确认",
+    "rules": [
+      {
+        "screen": "申请编号",
+        "menu": "门户首页",
+        "path": "",
+        "assertions": "anonymous=true",
+        "role": "portal",
+        "stage": 0
+      },
+      {
+        "screen": "审核中",
+        "menu": "查询申请进度",
+        "path": "",
+        "assertions": "ref=$input timeline=true",
+        "role": "portal",
+        "stage": 1
+      },
+      {
+        "screen": "驳回原因",
+        "menu": "查询申请进度",
+        "path": "",
+        "assertions": "ref=$rejected reason=nonempty",
+        "role": "portal",
+        "stage": 2
+      },
+      {
+        "screen": "提交成功",
+        "menu": "企业入驻申请",
+        "path": "",
+        "assertions": "company=$original submits=1",
+        "role": "portal",
+        "stage": 3
+      },
+      {
+        "screen": "待审核",
+        "menu": "查询申请进度",
+        "path": "",
+        "assertions": "company=$original count=1",
+        "role": "portal",
+        "stage": 4
+      },
+      {
+        "screen": "暂无数据",
+        "menu": "查询申请进度",
+        "path": "",
+        "assertions": "count=0 disclosure=false",
+        "role": "portal",
+        "stage": 5
+      }
+    ]
+  },
+  "SMK-08": {
+    "version": "d1c1d7ab55add001",
+    "risk": "视频生成消耗积分，轮询原任务，不重发",
+    "rules": [
+      {
+        "screen": "生成",
+        "menu": "AI 视频生成",
+        "path": "enterprise-aigc/videoAI",
+        "assertions": "authorized=true affordable=true",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "生成中",
+        "menu": "AI 视频生成",
+        "path": "enterprise-aigc/videoAI",
+        "assertions": "submits=1 recordNo=nonempty",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "下载视频",
+        "menu": "视频生成记录",
+        "path": null,
+        "assertions": "recordNo=$task status=SUCCEEDED played=true bytes=positive",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "调用记录",
+        "menu": "企业调用记录",
+        "path": null,
+        "assertions": "recordNo=$task count=1 charge=$price",
+        "role": "biz",
+        "stage": 4
+      },
+      {
+        "screen": "消耗明细",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "charge=$price frozen=$baseline settlement=true",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "用量分析",
+        "menu": "用量分析",
+        "path": null,
+        "assertions": "usage=$aggregate",
+        "role": "biz",
+        "stage": 6
+      },
+      {
+        "screen": "调用流水",
+        "menu": "调用流水",
+        "path": null,
+        "assertions": "callId=$call charge=$price",
+        "role": "ops",
+        "stage": 7
+      },
+      {
+        "screen": "毛利分析",
+        "menu": "毛利分析",
+        "path": null,
+        "assertions": "profit=$margin",
+        "role": "ops",
+        "stage": 8
+      },
+      {
+        "screen": "对账管理",
+        "menu": "对账管理",
+        "path": null,
+        "assertions": "bill=$vendorBill",
+        "role": "ops",
+        "stage": 9
+      }
+    ]
+  },
+  "SMK-10": {
+    "version": "f410f8da4608c5da",
+    "risk": "双击和作品移除使用隔离资产；作品接口未获文档确认",
+    "rules": [
+      {
+        "screen": "生成",
+        "menu": "AI 图片生成",
+        "path": "enterprise-aigc/imageAI",
+        "assertions": "baseline=nonempty",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "不足",
+        "menu": "AI 图片生成",
+        "path": "enterprise-aigc/imageAI",
+        "assertions": "created=0 charged=0",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "生成记录",
+        "menu": "AI 图片生成",
+        "path": "enterprise-aigc/imageAI",
+        "assertions": "created=1 debits=1",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "已加入",
+        "menu": "图片生成记录",
+        "path": null,
+        "assertions": "added=1",
+        "role": "biz",
+        "stage": 4
+      },
+      {
+        "screen": "已加入",
+        "menu": "视频生成记录",
+        "path": null,
+        "assertions": "video=$videoId",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "我的作品",
+        "menu": "我的作品",
+        "path": null,
+        "assertions": "library=0 originals=2 refund=0",
+        "role": "biz",
+        "stage": 6
+      }
+    ]
+  },
+  "SMK-11": {
+    "version": "8cb4680c65635d8a",
+    "risk": "新增、两次重置、停启均需专用员工；邮件只核页面",
+    "rules": [
+      {
+        "screen": "添加员工",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "duplicates=0",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "成员管理",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "count=1 dept=$department role=EMPLOYEE",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "邮件记录",
+        "menu": "邮件记录",
+        "path": null,
+        "assertions": "delivery=true",
+        "role": "ops",
+        "stage": 3
+      },
+      {
+        "screen": "工作台",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "firstLogin=true",
+        "role": "employee",
+        "stage": 0
+      },
+      {
+        "screen": "成员管理",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "employee=$employee",
+        "role": "biz",
+        "stage": 4
+      },
+      {
+        "screen": "邮件记录",
+        "menu": "邮件记录",
+        "path": null,
+        "assertions": "delivery=true",
+        "role": "ops",
+        "stage": 5
+      },
+      {
+        "screen": "成员管理",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "employee=$employee",
+        "role": "biz",
+        "stage": 6
+      },
+      {
+        "screen": "邮件记录",
+        "menu": "邮件记录",
+        "path": null,
+        "assertions": "notices=3",
+        "role": "ops",
+        "stage": 7
+      },
+      {
+        "screen": "工作台",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "oldValid=false newValid=true",
+        "role": "employee",
+        "stage": 0
+      },
+      {
+        "screen": "已停用",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "enabled=false",
+        "role": "biz",
+        "stage": 8
+      },
+      {
+        "screen": "停用",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "login=false",
+        "role": "employee",
+        "stage": 0
+      },
+      {
+        "screen": "正常",
+        "menu": "成员管理",
+        "path": "business/userManage",
+        "assertions": "enabled=true dept=$department",
+        "role": "biz",
+        "stage": 9
+      },
+      {
+        "screen": "工作台",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "login=true",
+        "role": "employee",
+        "stage": 0
+      }
+    ]
+  },
+  "SMK-12": {
+    "version": "c9c5b01e2b39036a",
+    "risk": "部门与模型范围变更前快照",
+    "rules": [
+      {
+        "screen": "部门管理",
+        "menu": "部门管理",
+        "path": "business/department-manage",
+        "assertions": "count=1 dept=nonempty",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "部门管理",
+        "menu": "部门管理",
+        "path": "business/department-manage",
+        "assertions": "dept=$department name=$renamed",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "模型范围控制",
+        "menu": "模型范围控制",
+        "path": "resource-manage/rangeControl",
+        "assertions": "selected=false",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "模型广场",
+        "menu": "企业模型广场",
+        "path": null,
+        "assertions": "available=false requests=0",
+        "role": "employee",
+        "stage": 4
+      },
+      {
+        "screen": "模型范围控制",
+        "menu": "模型范围控制",
+        "path": "resource-manage/rangeControl",
+        "assertions": "models=$originalSet",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "模型广场",
+        "menu": "企业模型广场",
+        "path": null,
+        "assertions": "available=true",
+        "role": "employee",
+        "stage": 6
+      }
+    ]
+  },
+  "SMK-13": {
+    "version": "ad294c09af340e3e",
+    "risk": "企业管理员与员工身份隔离；恢复原额度",
+    "rules": [
+      {
+        "screen": "额度管理",
+        "menu": "额度管理",
+        "path": "resource-manage/quota",
+        "assertions": "balance=$base",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "额度管理",
+        "menu": "额度管理",
+        "path": "resource-manage/quota",
+        "assertions": "department=$low personal=$low",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "费用中心",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "balance=$base",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "额度",
+        "menu": "AI 图片生成",
+        "path": "enterprise-aigc/imageAI",
+        "assertions": "priority=true charge=0",
+        "role": "employee",
+        "stage": 4
+      },
+      {
+        "screen": "额度管理",
+        "menu": "额度管理",
+        "path": "resource-manage/quota",
+        "assertions": "department=$oldDept personal=$oldPerson",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "生成",
+        "menu": "AI 图片生成",
+        "path": "enterprise-aigc/imageAI",
+        "assertions": "created=1",
+        "role": "employee",
+        "stage": 6
+      }
+    ]
+  },
+  "SMK-14": {
+    "version": "205cc567b8fb8bb3",
+    "risk": "仅专用对象；开通、轮换或停用需逐项授权",
+    "rules": [
+      {
+        "screen": "开通 API Key",
+        "menu": "API 管理",
+        "path": "resource-manage/tokenManage",
+        "assertions": "occupied=false",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "未开通",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "fake=false",
+        "role": "employee",
+        "stage": 2
+      },
+      {
+        "screen": "有效 API Key",
+        "menu": "API 管理",
+        "path": "resource-manage/tokenManage",
+        "assertions": "delta=$selected unique=true",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "可用模型",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "models=$granted owner=$employee",
+        "role": "employee",
+        "stage": 4
+      },
+      {
+        "screen": "API 管理",
+        "menu": "API 管理",
+        "path": "resource-manage/tokenManage",
+        "assertions": "rotated=true",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "我的 API",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "oldValid=false",
+        "role": "employee",
+        "stage": 6
+      },
+      {
+        "screen": "已停用",
+        "menu": "API 管理",
+        "path": "resource-manage/tokenManage",
+        "assertions": "active=false",
+        "role": "biz",
+        "stage": 7
+      },
+      {
+        "screen": "已停用",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "active=false",
+        "role": "employee",
+        "stage": 8
+      }
+    ]
+  },
+  "SMK-15": {
+    "version": "48549e9b3bad0193",
+    "risk": "网关以文本协议作为文档候选，须核对模型与预算",
+    "rules": [
+      {
+        "screen": "接入文档",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "authorized=true",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "我的 API",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "calls=1 response=nonempty",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "调用记录",
+        "menu": "企业调用记录",
+        "path": null,
+        "assertions": "channel=API count=1",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "消耗明细",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "charge=$price balance=$after",
+        "role": "biz",
+        "stage": 4
+      },
+      {
+        "screen": "本人用量",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "delta=$price",
+        "role": "biz",
+        "stage": 5
+      },
+      {
+        "screen": "我的 API",
+        "menu": "我的 API",
+        "path": "enterprise-setting/setting-myself",
+        "assertions": "denied=true charge=0",
+        "role": "biz",
+        "stage": 6
+      }
+    ]
+  },
+  "SMK-16": {
+    "version": "6261d73b19cf7e12",
+    "risk": "仅测试凭证，禁止真实转账",
+    "rules": [
+      {
+        "screen": "余额与充值",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "owner=$company duplicates=0",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "提交成功",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "remark=$company submits=1",
+        "role": "biz",
+        "stage": 2
+      },
+      {
+        "screen": "待核对",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "order=$order amount=$amount balance=$base",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "待核对",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "order=$order count=1 amount=$amount",
+        "role": "ops",
+        "stage": 4
+      }
+    ]
+  },
+  "SMK-17": {
+    "version": "62693e4a49240771",
+    "risk": "核对待处理单、金额、汇率与授权，禁止再次入账",
+    "rules": [
+      {
+        "screen": "费用中心",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "balance=$base rate=positive",
+        "role": "biz",
+        "stage": 1
+      },
+      {
+        "screen": "确认到账",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "disabled=true order=$order",
+        "role": "ops",
+        "stage": 2
+      },
+      {
+        "screen": "已确认",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "commits=1",
+        "role": "ops",
+        "stage": 3
+      },
+      {
+        "screen": "已确认",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "order=$order repeatBlocked=true",
+        "role": "ops",
+        "stage": 4
+      },
+      {
+        "screen": "已到账",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "credits=1 balance=$credited stable=true",
+        "role": "biz",
+        "stage": 5
+      }
+    ]
+  },
+  "SMK-18": {
+    "version": "fb7a6a42f83fe505",
+    "risk": "驳回与重提按原单号逐轮授权",
+    "rules": [
+      {
+        "screen": "驳回原因",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "emptyBlocked=true",
+        "role": "ops",
+        "stage": 1
+      },
+      {
+        "screen": "已驳回",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "reason=$reason balance=$base",
+        "role": "ops",
+        "stage": 2
+      },
+      {
+        "screen": "待核对",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "order=$order round=2",
+        "role": "biz",
+        "stage": 3
+      },
+      {
+        "screen": "已确认",
+        "menu": "充值管理",
+        "path": "funds/topup",
+        "assertions": "order=$order amount=$second",
+        "role": "ops",
+        "stage": 4
+      },
+      {
+        "screen": "已到账",
+        "menu": "费用中心",
+        "path": "resource-manage/costCenter",
+        "assertions": "count=1 credits=1 balance=$credited",
+        "role": "biz",
+        "stage": 5
+      }
+    ]
+  },
+  "SMK-19": {
+    "version": "6b5bc656f7de6fb5",
+    "risk": "调整和冲正为两笔独立授权操作",
+    "rules": [
+      {
+        "screen": "企业积分",
+        "menu": "积分调整",
+        "path": null,
+        "assertions": "balance=$base",
+        "role": "ops",
+        "stage": 1
+      },
+      {
+        "screen": "积分调整",
+        "menu": "积分调整",
+        "path": null,
+        "assertions": "balance=$raised",
+        "role": "ops",
+        "stage": 2
+      },
+      {
+        "screen": "调整记录",
+        "menu": "积分调整",
+        "path": null,
+        "assertions": "delta=$points count=1",
+        "role": "ops",
+        "stage": 3
+      },
+      {
+        "screen": "调整记录",
+        "menu": "积分调整",
+        "path": null,
+        "assertions": "net=0 balance=$base rows=2",
+        "role": "ops",
+        "stage": 4
+      }
+    ]
+  },
+  "SMK-20": {
+    "version": "da3ce27d43363d45",
+    "risk": "仅隔离机关和企业，停用前确认恢复路径",
+    "rules": [
+      {
+        "screen": "机关管理",
+        "menu": "机关管理",
+        "path": "operation/office",
+        "assertions": "count=1 government=nonempty",
+        "role": "ops",
+        "stage": 1
+      },
+      {
+        "screen": "账号管理",
+        "menu": "账号管理",
+        "path": "platform/account",
+        "assertions": "government=$government admins=1",
+        "role": "ops",
+        "stage": 2
+      },
+      {
+        "screen": "企业管理",
+        "menu": "企业管理",
+        "path": "operation/enterprise",
+        "assertions": "duplicateBlocked=true count=1",
+        "role": "ops",
+        "stage": 3
+      },
+      {
+        "screen": "已停用",
+        "menu": "企业管理",
+        "path": "operation/enterprise",
+        "assertions": "active=false",
+        "role": "ops",
+        "stage": 4
+      },
+      {
+        "screen": "停用",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "canLogin=false jobs=0",
+        "role": "employee",
+        "stage": 5
+      },
+      {
+        "screen": "正常",
+        "menu": "企业管理",
+        "path": "operation/enterprise",
+        "assertions": "active=true",
+        "role": "ops",
+        "stage": 6
+      },
+      {
+        "screen": "工作台",
+        "menu": "统一登录",
+        "path": "login",
+        "assertions": "canLogin=true balance=$base",
+        "role": "employee",
+        "stage": 7
+      }
+    ]
+  }
+}

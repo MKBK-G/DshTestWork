@@ -5,7 +5,7 @@ const os=require('node:os')
 const path=require('node:path')
 const {randomUUID}=require('node:crypto')
 const id=process.argv[2]
-if(!['SMK-06','SMK-07'].includes(id))throw Error('仅支持已审查的共享会话模块 SMK-06 / SMK-07')
+if(!['SMK-06','SMK-07','SMK-09'].includes(id))throw Error('仅支持已审查的共享会话模块 SMK-06 / SMK-07 / SMK-09')
 const number=id.slice(-2)
 delete process.env['DSH_SMK'+number+'_INPUT']
 os.homedir=()=>path.join(os.tmpdir(),'dsh-empty-'+randomUUID())

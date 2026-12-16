@@ -10,13 +10,14 @@ source.prepare('vacuum into ?').run(local);source.close()
 const db=new DatabaseSync(process.env.STUDIO_TEST||local)
 db.exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS versions(rev INTEGER PRIMARY KEY,body TEXT);CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY,v TEXT);CREATE TABLE IF NOT EXISTS logs(time TEXT,id TEXT,body TEXT)')
 const read=()=>JSON.parse(db.prepare('select body from versions order by rev desc limit 1').get()?.body||'null')
-function save(s,record){
+function save(s,record,writeAccounts){
 if(!Array.isArray(s.cases)||new Set(s.cases.map(c=>c.id)).size!==s.cases.length)throw Error('用例编号重复')
 for(const c of s.cases){if(!c.id||!c.title||!Array.isArray(c.apiChain)||c.apiChain.some(a=>typeof a.label!=='string'||!Array.isArray(a.operations)||a.operations.some(o=>typeof o!=='string'))||!Array.isArray(c.prototypePath?.steps)||c.prototypePath.steps.some(x=>['title','path','action'].some(k=>typeof x[k]!=='string')))throw Error('链路或路径格式有误 '+c.id)}
 let m=JSON.parse(s.settings.mockJson);if(!m||typeof m!=='object'||Array.isArray(m))throw Error('模拟数据应为对象')
 s.settings.accounts={}
 db.exec('BEGIN IMMEDIATE')
 try{if((read()?.rev||0)!==s.rev)throw Error('存在更新，请重新加载后再编辑')
+if(writeAccounts)writeAccounts(db)
 s.rev++;db.prepare('insert into versions values(?,?)').run(s.rev,JSON.stringify(s));if(record)db.prepare('insert into logs values(?,?,?)').run(record.time,record.id,JSON.stringify(record));db.exec('COMMIT');return s.rev}catch(e){db.exec('ROLLBACK');throw e}}
 if(!read()){
 let raw

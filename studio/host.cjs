@@ -26,6 +26,15 @@ else if(q.url==='/manual')v=require('./execution.cjs').manual(x)
 else if(q.url==='/history')v=require('./flow.cjs').history(x.id)
 else if(q.url==='/plan'){let s=read();v=require('./flow.cjs').plan(s.cases.find(c=>c.id===x.id),s)}
 else if(q.url==='/scenario'||q.url==='/probe')v=await require('./flow.cjs').run(x.id,q.url.slice(1),x.rev)
+else if(q.url==='/account-vault')v=await require('./vault.cjs').load(db)
+else if(q.url==='/settings-save'){
+ const vault=await require('./vault.cjs').prepare(x.accounts,x.tag)
+ const state=read()
+ if(state.rev!==x.rev)throw Error('工作台已更新，请刷新后重试。')
+ const {environment,baseUrl,prototypeUrl,docsUrl}=x.settings
+ Object.assign(state.settings,{environment,baseUrl,prototypeUrl,docsUrl})
+ v={rev:save(state,null,vault.write),tag:vault.tag}
+}
 else if(q.url==='/load')v=read()
 else if(q.url==='/save')v=save(x)
 else if(q.url==='/select'){db.prepare('insert or replace into meta values(?,?)').run('active',JSON.stringify({id:x.id,time:Date.now()}));v=true}

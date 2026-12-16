@@ -26,6 +26,15 @@
     ],
     "default": "combined"
   },
+  "SMK-09": {
+    "version": "834a879289c72fdd",
+    "modes": [
+      "ui",
+      "api",
+      "combined"
+    ],
+    "default": "combined"
+  },
   "WEB-01": {
     "version": "ec07d913c9b44964",
     "modes": [

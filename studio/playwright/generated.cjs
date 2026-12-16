@@ -22,6 +22,31 @@ function compile(c,s,p){
  const info={id,version,ui,api,modes,scope:'按用例顺序生成。未绑定的步骤需在编辑用例或 DSH 对话中补齐。'}
  if(saved){info.custom=true;info.scriptId=scripts.digest(saved)}
 
+
+ const scenario=require('./suite/spec.json')[id]
+ if(scenario){
+  if(version!==scenario.version||!saved||!isDeepStrictEqual(saved,scripts.generate({...c,bindings:{}},p))){
+   info.error='版本或脚本变更，需重新评审';return {info}
+  }
+  info.ui=saved.ui.map(x=>x.node+' '+x.instruction)
+  info.api=saved.api.map(x=>x.node+' '+x.method+' '+x.path+' '+x.transport)
+  const roles=nodes=>nodes.map(n=>({account:({biz:'enterprise',ops:'operations'})[n.role]}))
+  info.accountRoles=shared.required(roles(saved.ui),roles(saved.api))
+  info.modes=['ui','api','combined'];info.default='combined'
+  info.scope='桌面仅只读前置检查，完整链路限隔离回放。'+scenario.risk
+  return {info,workflow:saved,pages:info.ui,requests:info.api}
+ }
+ if(id==='SMK-03'){
+  if(version!=='ba38fb7182459be7'||!saved||!isDeepStrictEqual(saved,scripts.generate({...c,bindings:{}},p))){
+    info.error='SMK-03 版本、节点或脚本变更，需重新生成和评审';return {info}
+  }
+  info.ui=saved.ui.map(x=>x.node+' '+x.visible)
+  info.api=saved.api.map(x=>x.node+' '+x.method+' '+x.path+' '+x.when)
+  info.modes=['ui','api','combined'];info.default='combined'
+  info.accountRoles={ui:['operations'],api:['operations'],combined:['operations']}
+  info.scope='运营端查重和匿名表单；真实上传、验证码、协议确认与提交尚未接通。独立接口只读查重，不计整体验收。'
+  return {info,workflow:saved,pages:info.ui,requests:info.api}
+ }
  if(saved&&id==='SMK-01'&&version==='fdc399afb92d8150'){
    const base=scripts.generate({...c,bindings:{}},p)
    if(!isDeepStrictEqual(saved,base)){
@@ -89,6 +114,28 @@ function compile(c,s,p){
     info.scope='企业工作台加载、能力数量与开始创作入口只读核对；管理员工作台按账号条件核对'
     return {info,workflow:base,pages:info.ui,requests:info.api}
   }
+  if(saved&&id==='SMK-09'&&version==='834a879289c72fdd'&&saved.ui.some(x=>x.actions.some(a=>a.type==='stage'))){
+    const base=scripts.generate({...c,bindings:{}},p)
+    if(!isDeepStrictEqual(saved,base)){
+      info.error='SMK-09 专用脚本与已审核版本不一致，需重新生成或复核动作与断言'
+      return {info}
+    }
+    info.ui=saved.ui.map(x=>x.node+' '+x.visible)
+    info.api=saved.api.map(x=>x.node+' '+x.method+' '+x.path+' · '+x.when)
+    info.modes=['ui','api','combined'];info.default='combined'
+    info.accountRoles={ui:['enterprise'],api:['enterprise'],combined:['enterprise']}
+    info.scope='AI 文本生成对话与费用中心消耗明细；1.2 新建会话和 2.1 流式对话写入仅由授权页面各触发一次，接口模式只重放只读节点'
+    return {info,workflow:saved,pages:info.ui,requests:info.api}
+  }
+  if(!saved&&id==='SMK-09'&&version==='834a879289c72fdd'){
+    const base=scripts.generate({...c,bindings:{}},p)
+    info.ui=base.ui.map(x=>x.node+' '+x.visible)
+    info.api=base.api.map(x=>x.node+' '+x.method+' '+x.path+' · '+x.when)
+    info.modes=['ui','api','combined'];info.default='combined'
+    info.accountRoles={ui:['enterprise'],api:['enterprise'],combined:['enterprise']}
+    info.scope='AI 文本生成对话与费用中心消耗明细；1.2 新建会话和 2.1 流式对话写入仅由授权页面各触发一次，接口模式只重放只读节点'
+    return {info,workflow:base,pages:info.ui,requests:info.api}
+  }
   if(saved&&id==='SMK-07'&&version==='74e5cadb1f834d96'&&saved.ui.some(x=>x.actions.some(a=>a.type==='stage'))){
     const base=scripts.generate({...c,bindings:{}},p)
     if(!isDeepStrictEqual(saved,base)){
@@ -119,77 +166,77 @@ function compile(c,s,p){
    ui.push(...(gov?require('./smk05.cjs').recipe:r.modes.includes('ui')?[c.steps,c.expected]:['无页面步骤']))
    api.push(...(gov?require('./chain.cjs').nodes.map(n=>n.join(' ')):r.modes.includes('api')?['GET 门户首页 · HTTP 200']:['无接口步骤']))
    return {info}
- }
- const steps=c.prototypePath.steps
- // Explicit inline syntax is a fallback for newly imported cases without mapped paths.
- let unresolved=false
- const lines=String(c.steps||'').split(/\n/).map(l=>l.replace(/^\s*\d+[、.)）]\s*/,'').trim()).filter(Boolean)
- const ops=c.apiChain.flatMap(stage=>stage.operations)
- for(const [i,st] of steps.entries()){
-   let b=c.bindings?.ui?.[i]
-   const click=st.action.match(/^点击(?:页头)?「([^」]+)」$/)
-   const seen=st.action.match(/^(?:核对|可见|查看)「([^」]+)」$/)
-   if(!b&&route(st.path)&&(click||seen)){
-     const text=seen?.[1]||(click[1]==='登录'?'统一登录':null)
-     if(text){
-       pages.push({account:shared.roleFor(st.role,st.path),url:route(st.path),actions:click?[{type:'click',text:click[1]}]:[],text})
-       ui.push(st.title+' · '+st.action+' · 断言可见「'+text+'」')
-       continue
-     }
-   }
-   const url=b?.navigate?route(b.url||st.path):null
-   const ok=b&&!b.html&&b.path===st.path&&b.action===st.action&&(i||url)&&(!b.navigate||url)&&typeof b.visible==='string'&&b.visible.trim()&&Array.isArray(b.actions||[])&&(b.actions||[]).every(a=>['click','fill','upload'].includes(a.type)&&a.selector)
-   ui.push(st.title+' · '+st.action+(ok?' · 断言可见 '+b.visible:' · 待补测试站路径、操作或可见断言'))
-   if(ok)pages.push({account:shared.roleFor(st.role,url||st.path),url,actions:b.actions||[],visible:b.visible})
- }
- if(!steps.length&&!ops.length){
-   for(const l of lines){
-     const path=/^打开门户(?:首页)?$/.test(l)?[l,'/model-hub-admin/']:l.match(/^打开\s*(\/model-hub-admin\/[\w/-]*)$/)
-     const click=l.match(/^点击「([^」]+)」$/)
-     const get=l.match(/^(GET \/[a-zA-Z0-9_/-]+)$/)
-     if(get){ops.push(get[1]);continue}
-     if(path&&route(path[1]))pages.push({account:shared.roleFor(null,path[1]),url:route(path[1]),actions:[]})
-     else if(click&&pages.length)pages.at(-1).actions.push({type:'click',text:click[1]})
-     else {unresolved=true;ui.push(l+' · 待关联原型与操作');pages.length=0;break}
-     ui.push(l)
-   }
-   const expect=c.expected?.trim().match(/^可见「([^」]+)」$/)
-   if(pages.length&&expect){pages.at(-1).text=expect[1];ui.push(c.expected)}
-   else if(pages.length){unresolved=true;ui.push('缺少可见文案断言');pages.length=0}
- }
- const aliases=new Set()
- for(const [i,key] of ops.entries()){
-   const b=c.bindings?.nodes?.[i]??c.bindings?.api?.[key]
-   const meta=p.api[i]||require('../../src/api-reference.json').operations.find(o=>o.method+' '+o.path===key)
-   const [method,path]=key.split(' ')
-   const read=method==='GET'||(method==='POST'&&/\/(page|list|statistics)$/.test(path))
-   let reason=''
-   if(!meta||meta.known===false)reason='未匹配文档'
-   else if(meta.uiOnly||/mail-record/i.test(key))reason='仅通过运营端页面验证'
-   else if(!read||!/^\/[\w/-]+$/.test(path)||/delete|logout|reset|send|create|update|remove|export/i.test(path))reason='需专用脚本确认业务操作'
-   else if(!saved&&ops.indexOf(key)!==i)reason='重复调用需独立参数'
-   else if(saved&&method==='GET'&&saved.api[i].params.some(k=>!new URLSearchParams(saved.api[i].query).get(k)))reason='待补查询参数'
-   else if(saved&&method==='POST'&&saved.api[i].params.some(k=>b?.body?.[k]==null))reason='待补请求体参数'
-   else if(!b||!Object.keys(b.expect||{}).length)reason='缺少业务断言'
-   else if(b.path&&(b.path.split('?')[0]!==path||/[#\\]/.test(b.path)))reason='请求路径与文档不一致'
-   else if(method==='GET'&&b.body||meta.required?.some(k=>b.body?.[k]==null))reason='核对必填参数'
-   else if(b.as&&aliases.has(b.as))reason='重复的提取变量'
-   else for(const [m,k] of JSON.stringify([b.path,b.body]).matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)){
-     if(!nameOf(m)&&!aliases.has(k.split('.')[0]))reason='缺少上游变量 '+k
-   }
-   api.push(key+' · '+(reason||'HTTP '+(b.status||200)+' · 校验 '+Object.keys(b.expect).join('、')))
-   if(!reason){requests.push({account:shared.roleFor(saved?.api[i]?.role,path),key,method,path,...{body:b.body,query:b.path?.slice(path.length),as:b.as,expect:b.expect,status:b.status||200}});aliases.add('previous');if(b.as)aliases.add(b.as)}
- }
- if(!ui.length)ui.push('未关联原型操作路径')
- if(!api.length)api.push('未关联接口链路')
- const ready=!unresolved&&apiRoot(s.settings)&&c.expected?.trim()&&c.id!=='SMK-11'
- if(ready&&pages.length&&(!steps.length||pages.length===steps.length))modes.push('ui')
- if(ready&&requests.length&&requests.length===ops.length)modes.push('api')
- if(modes.length===2)modes.push('combined')
- info.default=modes.at(-1)
- if(!ready)info.scope=unresolved?'尚有步骤未解析，请在编辑用例中补充链路。':c.id==='SMK-11'?'跨账号及邮件操作需专用执行器，邮件仅走页面。':'请核对测试环境和预期结果'
- info.accountRoles=shared.required(pages,requests)
- return {info,pages,requests,bound:c}
+  }
+  const steps=c.prototypePath.steps
+  // Explicit inline syntax is a fallback for newly imported cases without mapped paths.
+  let unresolved=false
+  const lines=String(c.steps||'').split(/\n/).map(l=>l.replace(/^\s*\d+[、.)）]\s*/,'').trim()).filter(Boolean)
+  const ops=c.apiChain.flatMap(stage=>stage.operations)
+  for(const [i,st] of steps.entries()){
+    let b=c.bindings?.ui?.[i]
+    const click=st.action.match(/^点击(?:页头)?「([^」]+)」$/)
+    const seen=st.action.match(/^(?:核对|可见|查看)「([^」]+)」$/)
+    if(!b&&route(st.path)&&(click||seen)){
+      const text=seen?.[1]||(click[1]==='登录'?'统一登录':null)
+      if(text){
+        pages.push({account:shared.roleFor(st.role,st.path),url:route(st.path),actions:click?[{type:'click',text:click[1]}]:[],text})
+        ui.push(st.title+' · '+st.action+' · 断言可见「'+text+'」')
+        continue
+      }
+    }
+    const url=b?.navigate?route(b.url||st.path):null
+    const ok=b&&!b.html&&b.path===st.path&&b.action===st.action&&(i||url)&&(!b.navigate||url)&&typeof b.visible==='string'&&b.visible.trim()&&Array.isArray(b.actions||[])&&(b.actions||[]).every(a=>['click','fill','upload'].includes(a.type)&&a.selector)
+    ui.push(st.title+' · '+st.action+(ok?' · 断言可见 '+b.visible:' · 待补测试站路径、操作或可见断言'))
+    if(ok)pages.push({account:shared.roleFor(st.role,url||st.path),url,actions:b.actions||[],visible:b.visible})
+  }
+  if(!steps.length&&!ops.length){
+    for(const l of lines){
+      const path=/^打开门户(?:首页)?$/.test(l)?[l,'/model-hub-admin/']:l.match(/^打开\s*(\/model-hub-admin\/[\w/-]*)$/)
+      const click=l.match(/^点击「([^」]+)」$/)
+      const get=l.match(/^(GET \/[a-zA-Z0-9_/-]+)$/)
+      if(get){ops.push(get[1]);continue}
+      if(path&&route(path[1]))pages.push({account:shared.roleFor(null,path[1]),url:route(path[1]),actions:[]})
+      else if(click&&pages.length)pages.at(-1).actions.push({type:'click',text:click[1]})
+      else {unresolved=true;ui.push(l+' · 待关联原型与操作');pages.length=0;break}
+      ui.push(l)
+    }
+    const expect=c.expected?.trim().match(/^可见「([^」]+)」$/)
+    if(pages.length&&expect){pages.at(-1).text=expect[1];ui.push(c.expected)}
+    else if(pages.length){unresolved=true;ui.push('缺少可见文案断言');pages.length=0}
+  }
+  const aliases=new Set()
+  for(const [i,key] of ops.entries()){
+    const b=c.bindings?.nodes?.[i]??c.bindings?.api?.[key]
+    const meta=p.api[i]||require('../../src/api-reference.json').operations.find(o=>o.method+' '+o.path===key)
+    const [method,path]=key.split(' ')
+    const read=method==='GET'||(method==='POST'&&/\/(page|list|statistics)$/.test(path))
+    let reason=''
+    if(!meta||meta.known===false)reason='未匹配文档'
+    else if(meta.uiOnly||/mail-record/i.test(key))reason='仅通过运营端页面验证'
+    else if(!read||!/^\/[\w/-]+$/.test(path)||/delete|logout|reset|send|create|update|remove|export/i.test(path))reason='需专用脚本确认业务操作'
+    else if(!saved&&ops.indexOf(key)!==i)reason='重复调用需独立参数'
+    else if(saved&&method==='GET'&&saved.api[i].params.some(k=>!new URLSearchParams(saved.api[i].query).get(k)))reason='待补查询参数'
+    else if(saved&&method==='POST'&&saved.api[i].params.some(k=>b?.body?.[k]==null))reason='待补请求体参数'
+    else if(!b||!Object.keys(b.expect||{}).length)reason='缺少业务断言'
+    else if(b.path&&(b.path.split('?')[0]!==path||/[#\\]/.test(b.path)))reason='请求路径与文档不一致'
+    else if(method==='GET'&&b.body||meta.required?.some(k=>b.body?.[k]==null))reason='核对必填参数'
+    else if(b.as&&aliases.has(b.as))reason='重复的提取变量'
+    else for(const [m,k] of JSON.stringify([b.path,b.body]).matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)){
+      if(!nameOf(m)&&!aliases.has(k.split('.')[0]))reason='缺少上游变量 '+k
+    }
+    api.push(key+' · '+(reason||'HTTP '+(b.status||200)+' · 校验 '+Object.keys(b.expect).join('、')))
+    if(!reason){requests.push({account:shared.roleFor(saved?.api[i]?.role,path),key,method,path,...{body:b.body,query:b.path?.slice(path.length),as:b.as,expect:b.expect,status:b.status||200}});aliases.add('previous');if(b.as)aliases.add(b.as)}
+  }
+  if(!ui.length)ui.push('未关联原型操作路径')
+  if(!api.length)api.push('未关联接口链路')
+  const ready=!unresolved&&apiRoot(s.settings)&&c.expected?.trim()&&c.id!=='SMK-11'
+  if(ready&&pages.length&&(!steps.length||pages.length===steps.length))modes.push('ui')
+  if(ready&&requests.length&&requests.length===ops.length)modes.push('api')
+  if(modes.length===2)modes.push('combined')
+  info.default=modes.at(-1)
+  if(!ready)info.scope=unresolved?'尚有步骤未解析，请在编辑用例中补充链路。':c.id==='SMK-11'?'跨账号及邮件操作需专用执行器，邮件仅走页面。':'请核对测试环境和预期结果'
+  info.accountRoles=shared.required(pages,requests)
+  return {info,pages,requests,bound:c}
 }
 // Recover only a strict locator collision with exactly one visible match.
 // Resolve before acting, never click twice or change a business assertion.

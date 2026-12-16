@@ -70,8 +70,21 @@ function sessions(accounts,root,progress,policy={}){
      progress(label+' · 等待登录跳转')
      await page.waitForURL(url=>url.href.startsWith(site+prefix+'/'),{timeout:18000})
      progress(label+' · 核对登录后菜单')
-     await page.getByRole('menuitem',{name:menu,exact:true}).first().waitFor()
+     const primary=page.getByRole('menuitem',{name:menu,exact:true})
+     try{
+       await primary.first().waitFor({state:'visible'})
+     }catch(error){
+       // A collapsed enterprise sidebar may use a navigation link instead.
+       // Require the same label, trusted route and a unique visible link.
+       if(key!=='enterprise'||!page.url().startsWith(site+prefix+'/'))throw error
+       const link=page.locator('nav,aside,[role="navigation"]').getByRole('link',{name:menu,exact:true}).filter({visible:true})
+       if(await link.count()!==1)throw error
+       const href=await link.getAttribute('href')
+       if(!href||new URL(href,page.url()).href!==site+'navigation/workbench')throw error
+     }
      signingIn=false
+     // A later page/API failure must not be attributed to the login menu.
+     progress(label+' · 登录后菜单已确认')
    }
    // APIRequestContext shares cookies but does not inherit the SPA's request headers.
    const api={async fetch(target,{method='GET',data,timeout=20000}={}){

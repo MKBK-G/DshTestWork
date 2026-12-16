@@ -4,3 +4,4 @@ export async function rpc(name:string,data:any={}){
  return r.json()
 }
 export const initial=await rpc('load')
+export const accountVault=await rpc('account-vault').catch(()=>({accounts:{},tag:null}))

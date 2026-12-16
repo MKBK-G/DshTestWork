@@ -31,6 +31,19 @@ function generate(c,p){
      status:b?.status||200,expect:b?.expect||{}}
  })
 
+
+ if(require('./suite/spec.json')[c.id]?.version===p.version)return require('./suite/ui.cjs').generate(c,p,ui,api)
+ if(c.id==='SMK-03'&&p.version==='ba38fb7182459be7'){
+  const {stages,visible}=require('./smk03/ui.cjs'),{nodes:spec}=require('./smk03/api.cjs')
+  ui.forEach((x,i)=>Object.assign(x,{actions:[{type:'stage',selector:stages[i]}],visible:visible[i],url:x.role==='ops'?site+'operation/enterprise':site}))
+  api.forEach((x,i)=>{
+    const n=spec[i]
+    if(x.node!==n.node||x.path!==n.path||x.method!==n.method)throw Error('SMK-03 节点漂移')
+    Object.assign(x,n,{status:200,expect:{code:200},body:n.method==='POST'?Object.fromEntries(n.params.map(k=>[k,null])):null,
+      transport:n.write?'仅页面证据，未完成人工确认前禁止写入':i===0?'页面或独立只读查询':'页面证据'})
+  })
+  for(const [a,f] of [[ui,'ui'],[api,'api']])a[0].source=require('fs').readFileSync(require('path').join(__dirname,'smk03',f+'.cjs'),'utf8')
+ }
  if(c.id==='SMK-01'&&p.version==='fdc399afb92d8150'){
    const steps=['openPortal','loginEachRole','enterprise','operations','government']
    const titles=['门户无异常，统一登录可见','运营、企业、政府隔离登录与分流','工作台、成员管理','机关管理、企业管理','数据大盘、企业信息查看']
@@ -106,6 +119,47 @@ function generate(c,p){
     ]
     api.forEach((x,i)=>{
       Object.assign(x,canonical[i])
+      x.query=''
+      x.status=200
+      x.expect={code:200}
+    })
+  }
+  if(c.id==='SMK-09'&&p.version==='834a879289c72fdd'){
+    const stages=['chat','cost']
+    const visible=[
+      'AI 文本生成：新建会话、默认文本模型、流式输出完整可复制重试，刷新后左侧历史会话保留',
+      '费用中心消耗明细展示本轮 AI 文本调用'
+    ]
+    ui.forEach((x,i)=>{
+      x.role='enterprise'
+      // AI 文本生成入口由企业工作台能力卡片进入，脚本不写死未实证的路由。
+      x.url=i===1?site+'resource-manage/costCenter':''
+      x.actions=[{type:'stage',selector:stages[i]}]
+      x.visible=visible[i]
+    })
+    const source=name=>require('fs').readFileSync(require('path').join(__dirname,name),'utf8')
+    ui[0].source=source('smk09.cjs')
+    api[0].source=source('api09.cjs')
+    const paramSets=[
+      [],
+      ['modelId','scene'],
+      ['sessionId','clientMsgId','content','scene','retryOfMessageId','reasoningEffort'],
+      ['pageNum','pageSize'],
+      ['sessionId','pageSize','beforeSeq','includeSuperseded'],
+      ['pageNum','pageSize','companyId','memberName','modelType','deptId','capability','beginTime','endTime']
+    ]
+    const canonical=[
+      {role:'enterprise',as:'chatModels',body:null,transport:'APIRequestContext',when:'企业端登录后加载可用文本模型；只读复核'},
+      {role:'enterprise',as:'chatSession',transport:'not-replayed',when:'写入，仅由本轮授权页面点击「新建会话」触发一次；接口模式不重放'},
+      {role:'enterprise',as:'chatReply',transport:'not-replayed',when:'计费写入，仅由本轮授权页面点击「发送」触发一次；禁止重放与自动重试'},
+      {role:'enterprise',as:'chatHistory',body:null,transport:'APIRequestContext',when:'写后回读刷新后的历史会话；页面重复请求按次保留'},
+      {role:'enterprise',as:'chatMessages',body:null,transport:'APIRequestContext',when:'按本轮会话 ID 回读历史消息；只读'},
+      {role:'enterprise',as:'chatConsumption',body:null,transport:'APIRequestContext',when:'费用中心按 TEXT 能力核对消耗明细；只读'}
+    ]
+    api.forEach((x,i)=>{
+      Object.assign(x,canonical[i])
+      x.params=paramSets[i]
+      x.body=x.method==='POST'?Object.fromEntries(paramSets[i].map(k=>[k,null])):null
       x.query=''
       x.status=200
       x.expect={code:200}

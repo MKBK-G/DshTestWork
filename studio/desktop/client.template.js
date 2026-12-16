@@ -12,7 +12,7 @@ const style=el('style',`
 #tbworkspace button,#tbmenu{font:inherit;color:inherit;background:transparent;cursor:pointer;padding:5px 8px;border-radius:7px;border:0}
 #tbworkspace button:hover,#tbmenu:hover,#tbmenu[aria-pressed=true]{background:#6688ff26;color:#7394ff}
 #tbworkspace iframe{width:100%;flex:1;min-height:0;border:none;background:white}
-#tbmenu{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:2px 12px;text-align:left;min-height:36px;flex-shrink:0}
+#tbmenu{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:5px 10px;text-align:left;min-height:32px;flex-shrink:0;box-sizing:border-box;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary,inherit);font:inherit;cursor:pointer}
 #tbmenu.fallback{position:fixed;bottom:12px;left:72px;background:#3859c5;color:white;width:auto;z-index:9998}
 #tbdrag{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none}
 #tbdrag:hover{background:#547dff66}
@@ -41,13 +41,19 @@ drag.onpointermove=e=>{if(drag.hasPointerCapture(e.pointerId)){ratio=Math.max(.2
 drag.onlostpointercapture=()=>{frame.style.pointerEvents='';localStorage.tbRatio=String(ratio)}
 const resize=new ResizeObserver(layout)
 function mount(){
-const root=document.querySelector('[data-shell-bottom]')?.parentElement
-const c=root?.querySelector(':scope > [class*="_centerCol"]'),side=root?.querySelector(':scope > [class*="_sidebarCol"]')
+const bottom=document.querySelector('[data-shell-bottom]')
+let root=bottom?.parentElement
+let c=root?.querySelector(':scope > [class*="_centerCol"]')
+if(!c){c=document.querySelector('[class*="_centerCol"]');root=c?.parentElement||null}
+const side=root?.querySelector(':scope > [class*="_sidebarCol"]')||document.querySelector('[class*="_sidebarCol"]')
 if(!c)return
 if(c!==center||!panel.isConnected){resize.disconnect();center=c;c.append(panel);resize.observe(c);layout()}
-if(menu.isConnected&&!menu.classList.contains('fallback'))return
 let anchor=[...(side?.querySelectorAll('button,a,[role=button]')||[])].find(x=>x.textContent.trim()==='自动化任务'||x.getAttribute('aria-label')==='自动化任务')
-if(anchor){menu.classList.remove('fallback');anchor.after(menu)}
+if(anchor){
+ menu.classList.remove('fallback')
+ const row=anchor.closest('[class*="_panelEntry"]')||anchor
+ if(menu.parentElement!==row.parentElement||menu.previousElementSibling!==row)row.after(menu)
+}
 else if(!menu.isConnected){menu.classList.add('fallback');document.body.append(menu)}
 }
 const timer=setInterval(mount,800);mount()
@@ -301,7 +307,7 @@ const disposeWebsite=installWebsite(panel,frame)
 function scriptDraft(e){
  if(e.source!==frame.contentWindow||e.origin!=='http://127.0.0.1:38474'||e.data?.type!=='tb:script-draft')return
  const text=e.data.prompt
- if(typeof text!=='string'||!text.startsWith('请在 dsh-testbench 使用 .dsh/skills/case-script/SKILL.md')||text.length>650||/[\r\n]/.test(text))return
+ if(typeof text!=='string'||!['使用','重新读取'].some(verb=>text.startsWith('请在 dsh-testbench '+verb+' .dsh/skills/case-script/SKILL.md'))||text.length>650||/[\r\n]/.test(text))return
  wide=false;layout()
  requestAnimationFrame(()=>{
    const targets=Array.from(center.querySelectorAll('textarea,[contenteditable="true"]')).filter(el=>!panel.contains(el)&&el.getClientRects().length&&!el.disabled&&!el.readOnly&&!el.closest('[role="dialog"]'))

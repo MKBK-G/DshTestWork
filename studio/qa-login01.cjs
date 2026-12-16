@@ -63,7 +63,7 @@ async function main(){
    }
    const x=read()
    if(u.pathname==='/save')assert(!JSON.stringify(args).includes('fictional-pass'))
-   return reply(({'/save':()=>save(args),'/select':()=>true,'/rev':()=>x.rev,'/load':()=>x,'/history':()=>history(args.id),'/plan':()=>plan(row(x),x)})[u.pathname]())
+   return reply(({'/save':()=>save(args),'/select':()=>true,'/rev':()=>x.rev,'/settings-save':()=>({rev:x.rev,tag:'offline'}),'/account-vault':()=>({accounts:{},tag:'offline'}),'/load':()=>x,'/history':()=>history(args.id),'/plan':()=>plan(row(x),x)})[u.pathname]())
   })
   const click=name=>p.getByRole('button',{name,exact:true}).click()
   await p.goto(local+'/#fake')

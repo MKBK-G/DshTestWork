@@ -55,7 +55,7 @@ function begin(x,keepAlive=false,requestCode){
  const mode=x.mode===undefined?'combined':x.mode
  const {script,p,program,c:original,s:initial}=resolvePlan({...x,mode})
  if(active)throw Error('已有执行任务，请等待当前任务完成')
- const fields=keepAlive||x.approval?auth.authorize({...x,mode},original):undefined
+ const fields=keepAlive||x.approval||require('./suite/spec.json')[x.id]||x.id==='SMK-03'?auth.authorize({...x,mode},original):undefined
  const runId=randomUUID()
  const checkpoint=mode!=='api'&&['SMK-07','SMK-08'].includes(x.id)?require('./progress.cjs').begin(x.id,runId,x.scriptId,x.accounts?.enterprise,x.ack):null
  active={id:x.id,runId,stage:'准备'+modes[mode]}
@@ -64,14 +64,17 @@ function begin(x,keepAlive=false,requestCode){
    const progress=msg=>{work.stage=msg;checkpoint?.('stage',msg)}
    let result
    try{
-   if(program?.login)result=await require('./smk01.cjs').run({mode,progress,accounts:x.accounts})
+   if(require('./suite/spec.json')[x.id])result=await require('./suite/ui.cjs').run({workflow:program.workflow,mode,accounts:x.accounts,progress,approved:!!x.approval})
+   else if(x.id==='SMK-03')result=await require('./smk03/ui.cjs').run(null,{mode,accounts:x.accounts,progress,entry:original,workflow:program.workflow,fields,approved:!!x.approval})
+   else if(program?.login)result=await require('./smk01.cjs').run({mode,progress,accounts:x.accounts})
    else if(program?.workflow){
-      const engine=x.id==='SMK-02'?require('./smk02.cjs'):x.id==='SMK-06'?require('./smk06.cjs'):x.id==='SMK-07'?require('./smk07.cjs'):script
+      const engine=x.id==='SMK-02'?require('./smk02.cjs'):x.id==='SMK-06'?require('./smk06.cjs'):x.id==='SMK-07'?require('./smk07.cjs'):x.id==='SMK-09'?require('./smk09.cjs'):script
       result=await engine.run(null,{mode,progress,checkpoint,workflow:program.workflow,fields,requestCode,accounts:x.accounts})
     }
     else if(x.id==='SMK-02')result=await require('./smk02.cjs').run(null,{mode,progress,fields,requestCode})
     else if(x.id==='SMK-06')result=await require('./smk06.cjs').run(null,{mode,progress,accounts:x.accounts})
     else if(x.id==='SMK-07')result=await require('./smk07.cjs').run(null,{mode,progress,checkpoint,accounts:x.accounts})
+    else if(x.id==='SMK-09')result=await require('./smk09.cjs').run(null,{mode,progress,accounts:x.accounts})
    else if(program)result=await generated.run(program,original,initial,mode,progress,x.accounts)
    else if(x.id!=='SMK-05')result=await require('./portal.cjs').run(x.id,progress)
    else result=await script.run(null,{mode,progress,accounts:x.accounts})

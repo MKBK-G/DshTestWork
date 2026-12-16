@@ -1,0 +1,1539 @@
+{
+  "SMK-03": {
+    "precondition": "测试环境。门户未登录；运营端使用设置中的独立账号。每轮使用不同的授权测试企业、匹配执照、专用联系方式并确认清理责任。验证码由操作者本轮提供，协议须本人确认。复验不可重发上轮申请。",
+    "steps": "1. 运营端按 {{APPLY_NAME}} 查重，核对 {{APPLY_CREDIT_CODE}}。冲突或不确定即停止。\n2. 匿名门户申请入驻，空必填项不可继续。填写同一企业和 18 位信用代码、{{APPLY_INDUSTRY}}、{{APPLY_ADDRESS}}，详细地址可空。\n3. 选择 {{DEFAULT_LICENSE}}，安全验证通过后核对上传成功。仅明确确认本版无上传验证码时走直接上传分支。\n4. 填写 {{APPLY_CONTACT}}、{{APPLY_PHONE}}、{{APPLY_EMAIL}}。按短信契约核对图形挑战，发送一次短信，使用本轮验证码。\n5. 分别验证未同意用户协议或免责声明不能提交。本人确认两项后仅提交一次，复制申请编号。\n6. 门户用原编号查询进度，运营端再查同一企业。只核对待审，不审批。",
+    "expected": "必填项和两项协议缺失均阻断，未触发申请。上传成功、短信请求与专用手机一致。提交后可复制非空编号；门户详情核对编号、企业全名、信用代码和待审状态；运营列表精确唯一，关联同一企业 ID、全名及信用代码，SELF_APPLY、PENDING_REVIEW。缺少证据阻塞，不能用 HTTP 200 替代。",
+    "notes": "上传接口为文档候选；上传安全验证按版本确认。短信图形验证单列。提交响应中的整数不可直接当作申请编号。验证码与协议不可自动代答；无授权不写入。每轮用独立资料，清理由测试环境负责人核实后处理。",
+    "apiChain": [
+      {
+        "label": "运营查重",
+        "operations": [
+          "POST /ops/companyEntryApply/page"
+        ]
+      },
+      {
+        "label": "安全验证及凭证上传",
+        "operations": [
+          "GET /captchaImage",
+          "POST /common/upload"
+        ],
+        "note": "图形验证按版本条件触发，上传路径待实证"
+      },
+      {
+        "label": "联系人验证",
+        "operations": [
+          "GET /captchaImage",
+          "POST /potral/home/company/verify-code"
+        ],
+        "note": "短信请求需要本轮图形验证，不复用已消费挑战"
+      },
+      {
+        "label": "提交申请",
+        "operations": [
+          "POST /potral/home/company"
+        ]
+      },
+      {
+        "label": "申请编号回查",
+        "operations": [
+          "GET /potral/home/company/detail"
+        ]
+      },
+      {
+        "label": "运营待审回查",
+        "operations": [
+          "POST /ops/companyEntryApply/page"
+        ]
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "运营端 · 申请查重",
+          "path": "运营后台/1政企服务-企业管理.html",
+          "action": "企业全名精确查询，核对信用代码，重复或分页证据不足即停止",
+          "role": "ops",
+          "stage": 1,
+          "route": "operation/enterprise"
+        },
+        {
+          "title": "门户首页",
+          "path": "门户首页-prototype.html",
+          "action": "未登录，点击唯一可见的「申请入驻」",
+          "role": "portal",
+          "stage": 0
+        },
+        {
+          "title": "门户 / 企业入驻申请",
+          "path": "申请入驻弹框.html",
+          "action": "验证空必填项阻断，填企业全名、18 位信用代码、行业和省市区 → 选择营业执照 → 按本版安全验证要求完成上传",
+          "role": "portal",
+          "stage": 2
+        },
+        {
+          "title": "门户 / 联系人验证",
+          "path": "申请入驻弹框.html",
+          "action": "填姓名、专用手机及邮箱 → 图形验证 → 仅发送一次短信 → 输入本轮验证码",
+          "role": "portal",
+          "stage": 3
+        },
+        {
+          "title": "门户 / 提交结果",
+          "path": "申请入驻弹框.html",
+          "action": "核验两项协议未同意时均阻断，操作者确认后仅提交一次 → 复制并核对申请编号",
+          "role": "portal",
+          "stage": 4
+        },
+        {
+          "title": "门户 / 查询申请进度",
+          "path": "查询进度弹框.html",
+          "action": "按刚复制的申请编号查询同一企业，核对待审",
+          "role": "portal",
+          "stage": 5
+        },
+        {
+          "title": "运营端 · 入驻审核",
+          "path": "运营后台/1政企服务-企业管理.html",
+          "action": "按企业全名重新查询，核对唯一待审行、信用代码和本轮企业 ID，不审批",
+          "role": "ops",
+          "stage": 6,
+          "route": "operation/enterprise"
+        }
+      ],
+      "note": "上传时的图形安全验证是否启用，以实际环境为准。"
+    }
+  },
+  "SMK-04": {
+    "apiChain": [
+      {
+        "label": "按审核中编号查询并核对时间线",
+        "operations": [
+          "GET /portal/home/company/progress"
+        ],
+        "note": "审核中"
+      },
+      {
+        "label": "按已驳回编号定位企业并核对原因",
+        "operations": [
+          "GET /portal/home/company/progress",
+          "GET /potral/home/company/detail"
+        ],
+        "note": "驳回原因"
+      },
+      {
+        "label": "核对原企业，修正后仅重提一次",
+        "operations": [
+          "POST /potral/home/company/reapply"
+        ],
+        "note": "提交成功"
+      },
+      {
+        "label": "重开进度，按原编号回查",
+        "operations": [
+          "GET /portal/home/company/progress",
+          "GET /potral/home/company/detail"
+        ],
+        "note": "待审核"
+      },
+      {
+        "label": "用不存在的测试编号查询，核对空态",
+        "operations": [
+          "GET /portal/home/company/progress"
+        ],
+        "note": "暂无数据"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "门户首页",
+          "path": "门户首页-prototype.html",
+          "role": "portal",
+          "action": "点击查询申请进度"
+        },
+        {
+          "title": "门户 / 查询申请进度",
+          "path": "查询进度弹框.html",
+          "role": "portal",
+          "action": "按审核中编号查询并核对时间线",
+          "stage": 1
+        },
+        {
+          "title": "门户 / 查询申请进度",
+          "path": "查询进度弹框.html",
+          "role": "portal",
+          "action": "按已驳回编号定位企业并核对原因",
+          "stage": 2
+        },
+        {
+          "title": "门户 / 企业入驻申请",
+          "path": "申请入驻弹框.html",
+          "role": "portal",
+          "action": "核对原企业，修正后仅重提一次",
+          "stage": 3
+        },
+        {
+          "title": "门户 / 查询申请进度",
+          "path": "查询进度弹框.html",
+          "role": "portal",
+          "action": "重开进度，按原编号回查",
+          "stage": 4
+        },
+        {
+          "title": "门户 / 查询申请进度",
+          "path": "查询进度弹框.html",
+          "role": "portal",
+          "action": "用不存在的测试编号查询，核对空态",
+          "stage": 5
+        }
+      ]
+    },
+    "steps": "1. 门户点「查询申请进度」，输入申请编号或登记手机号查询「审核中」申请\n2. 查询「已驳回」申请，核对驳回原因并点击「重新申请」修正后提交\n3. 输入不存在的编号查询\n\n分阶段核验（按本轮对象关联）\n1. 点击查询申请进度\n2. 按审核中编号查询并核对时间线\n3. 按已驳回编号定位企业并核对原因\n4. 核对原企业，修正后仅重提一次\n5. 重开进度，按原编号回查\n6. 用不存在的测试编号查询，核对空态",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。驳回重提需独立申请和本人确认",
+      "data": "已有审核中、已驳回申请各 1 个。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 正确展示企业名、申请编号、状态与时间线\n2. 已驳回展示驳回原因，重提后回到待审核状态且不重复建企业\n3. 查无记录展示空态提示，不泄露其他企业信息。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "驳回重提需独立申请和本人确认。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-08": {
+    "apiChain": [
+      {
+        "label": "核对授权模型、时长、分辨率、价格与预算",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/statistics",
+          "GET /model-plaza/catalog"
+        ],
+        "note": "生成"
+      },
+      {
+        "label": "提交一次，保存任务号和预扣",
+        "operations": [
+          "POST /enterprise/gen/video/submit"
+        ],
+        "note": "生成中"
+      },
+      {
+        "label": "刷新后仅轮询原任务，终态后播放并下载",
+        "operations": [
+          "POST /enterprise/gen/video/query",
+          "POST /enterprise/record/video/page",
+          "POST /enterprise/gen/video/query"
+        ],
+        "note": "下载视频"
+      },
+      {
+        "label": "按任务号核对唯一视频调用",
+        "operations": [
+          "GET /enterprise/model-call-record/page"
+        ],
+        "note": "调用记录"
+      },
+      {
+        "label": "按流水号复算预扣、退款与实扣",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/consumption/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "消耗明细"
+      },
+      {
+        "label": "同账期、模型及渠道复算用量",
+        "operations": [
+          "POST /enterprise/usage-analysis/statistics"
+        ],
+        "note": "用量分析"
+      },
+      {
+        "label": "核对同一笔运营调用流水",
+        "operations": [
+          "POST /ops/model-call-record/page"
+        ],
+        "note": "调用流水"
+      },
+      {
+        "label": "对齐模型收入、成本和毛利",
+        "operations": [
+          "POST /ops/cost-reconciliation/model-gross-profit-details"
+        ],
+        "note": "毛利分析"
+      },
+      {
+        "label": "仅专属 Key 且账单已同步时核对账期及厂商",
+        "operations": [
+          "POST /ops/vendor-reconciliation/overview"
+        ],
+        "note": "对账管理"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / AI 视频生成",
+          "path": "企业端/5AI视频生成-prototype.html",
+          "role": "biz",
+          "action": "核对授权模型、时长、分辨率、价格与预算",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / AI 视频生成",
+          "path": "企业端/5AI视频生成-prototype.html",
+          "role": "biz",
+          "action": "提交一次，保存任务号和预扣",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 视频生成记录",
+          "path": "企业端/6视频生成记录-prototype.html",
+          "role": "biz",
+          "action": "刷新后仅轮询原任务，终态后播放并下载",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / 企业调用记录",
+          "path": "企业端/企业调用记录.html",
+          "role": "biz",
+          "action": "按任务号核对唯一视频调用",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "按流水号复算预扣、退款与实扣",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 用量分析",
+          "path": "企业端/14企业用量分析-prototype.html",
+          "role": "biz",
+          "action": "同账期、模型及渠道复算用量",
+          "stage": 6
+        },
+        {
+          "title": "运营端 / 资金运营 / 调用流水",
+          "path": "运营后台/3资金运营-调用流水.html",
+          "role": "ops",
+          "action": "核对同一笔运营调用流水",
+          "stage": 7
+        },
+        {
+          "title": "运营端 / 资金运营 / 毛利分析",
+          "path": "运营后台/3资金运营-毛利分析.html",
+          "role": "ops",
+          "action": "对齐模型收入、成本和毛利",
+          "stage": 8
+        },
+        {
+          "title": "运营端 / 资金运营 / 对账管理",
+          "path": "运营后台/3资金运营-对账管理.html",
+          "role": "ops",
+          "action": "仅专属 Key 且账单已同步时核对账期及厂商",
+          "stage": 9
+        }
+      ]
+    },
+    "steps": "1. 进入「AI 视频生成」（参考路由 `/model-hub-admin/enterprise-aigc/videoAI`），选模型、输提示词与合法时长/分辨率，点击「生成」\n2. 刷新页面并进入「视频生成记录」查看任务进度直至完成\n3. 播放并点击「下载视频」，核对扣费\n补测：记录任务 ID、模型编码、渠道和实扣；对照企业端对应生成记录、调用记录、费用中心及同口径用量分析；运营侧查同笔调用流水，再按同模型、渠道及时间核对毛利。仅专属 Key 企业且账单已同步时核对厂商对账。\n\n分阶段核验（按本轮对象关联）\n1. 核对授权模型、时长、分辨率、价格与预算\n2. 提交一次，保存任务号和预扣\n3. 刷新后仅轮询原任务，终态后播放并下载\n4. 按任务号核对唯一视频调用\n5. 按流水号复算预扣、退款与实扣\n6. 同账期、模型及渠道复算用量\n7. 核对同一笔运营调用流水\n8. 对齐模型收入、成本和毛利\n9. 仅专属 Key 且账单已同步时核对账期及厂商",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。视频生成消耗积分，轮询原任务，不重发",
+      "data": "员工账号，余额充足，至少 1 个低成本视频模型已上架并授权。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 异步任务受理成功，刷新后仍能看到同一任务 ID，不丢失不重复创建\n2. 完成后视频非空可播放可下载，积分结算与模型计价规则一致\n逐笔实扣与调用流水一致；汇总按同口径复算，专属 Key 与共用 Key 分开验收。。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "视频生成消耗积分，轮询原任务，不重发。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-10": {
+    "apiChain": [
+      {
+        "label": "建立低额度与充足余额两组基线",
+        "operations": [
+          "GET /enterprise/quota/statistics",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "生成"
+      },
+      {
+        "label": "分开核对图片和视频不足拦截；前端拦截时不得发请求",
+        "operations": [
+          "POST /enterprise/gen/image/generate",
+          "POST /enterprise/gen/video/submit",
+          "GET /enterprise/quota/statistics",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "不足"
+      },
+      {
+        "label": "换足额资料，快速双击并核对单次受理与扣费",
+        "operations": [
+          "POST /enterprise/gen/image/generate",
+          "POST /enterprise/record/image/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "生成记录"
+      },
+      {
+        "label": "从成功图片记录选择文件夹并加入作品",
+        "operations": [
+          "POST /enterprise/record/image/page"
+        ],
+        "note": "已加入"
+      },
+      {
+        "label": "视频分支按原视频编号核对加入状态",
+        "operations": [
+          "POST /enterprise/record/video/page"
+        ],
+        "note": "已加入"
+      },
+      {
+        "label": "仅移出本轮作品，再查原图和视频及余额",
+        "operations": [
+          "POST /enterprise/record/image/page",
+          "POST /enterprise/record/video/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "我的作品"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / AI 图片生成",
+          "path": "企业端/3AI图片生成-prototype.html",
+          "role": "biz",
+          "action": "建立低额度与充足余额两组基线",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / AI 图片生成",
+          "path": "企业端/3AI图片生成-prototype.html",
+          "role": "biz",
+          "action": "分开核对图片和视频不足拦截；前端拦截时不得发请求",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / AI 图片生成",
+          "path": "企业端/3AI图片生成-prototype.html",
+          "role": "biz",
+          "action": "换足额资料，快速双击并核对单次受理与扣费",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / 图片生成记录",
+          "path": "企业端/4图片生成记录-prototype.html",
+          "role": "biz",
+          "action": "从成功图片记录选择文件夹并加入作品",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 视频生成记录",
+          "path": "企业端/6视频生成记录-prototype.html",
+          "role": "biz",
+          "action": "视频分支按原视频编号核对加入状态",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 我的作品",
+          "path": "企业端/8我的作品-prototype.html",
+          "role": "biz",
+          "action": "仅移出本轮作品，再查原图和视频及余额",
+          "stage": 6
+        }
+      ],
+      "note": "原型展示作品流程，但用例备注记录该功能暂未开发；生成防重和扣费需在实际环境验证。"
+    },
+    "steps": "1. 在余额或个人/部门额度不足时点击生成\n2. 余额充足时对同一生成按钮快速连续双击\n3. 在已完成的图片/视频记录点击「添加到我的作品」→ 选择目标文件夹（或全部作品）→「确认添加」→ 进入「我的作品」查看与删除\n\n分阶段核验（按本轮对象关联）\n1. 建立低额度与充足余额两组基线\n2. 分开核对图片和视频不足拦截；前端拦截时不得发请求\n3. 换足额资料，快速双击并核对单次受理与扣费\n4. 从成功图片记录选择文件夹并加入作品\n5. 视频分支按原视频编号核对加入状态\n6. 仅移出本轮作品，再查原图和视频及余额",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。双击和作品移除使用隔离资产；作品接口未获文档确认",
+      "data": "正常员工账号 + 余额/额度不足测试场景。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 余额/额度不足时弹出明确原因提示并拦截，不创建收费任务、不扣费\n2. 快速双击仅生成 1 条任务、扣费 1 次\n3. 手动添加后「我的作品」可见，按钮变为已加入态；从「我的作品」删除仅移出作品库，原生成记录保留且不退积分（`[待核对：若手动加入版我的作品未上线，按实际作品列表核对]`）。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "双击和作品移除使用隔离资产；作品接口未获文档确认。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-11": {
+    "apiChain": [
+      {
+        "label": "按部门和专用手机号查重，确认邮箱和员工角色",
+        "operations": [
+          "POST /enterprise/dept/list",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "添加员工"
+      },
+      {
+        "label": "新增并回查唯一员工，核对部门、邮箱、角色和交付方式",
+        "operations": [
+          "POST /enterprise/employee/add",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "成员管理"
+      },
+      {
+        "label": "只在邮件页面核对本轮新增通知，不采集正文",
+        "operations": [
+          "POST /ops/mail-record/page"
+        ],
+        "note": "仅页面核对，禁止直调"
+      },
+      {
+        "label": "第一次重置后回查同一员工",
+        "operations": [
+          "POST /enterprise/employee/reset-password",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "成员管理"
+      },
+      {
+        "label": "核实首次重置通知状态和时间",
+        "operations": [
+          "POST /ops/mail-record/page"
+        ],
+        "note": "仅页面核对，禁止直调"
+      },
+      {
+        "label": "第二次重置使用独立确认，不重放上一轮",
+        "operations": [
+          "POST /enterprise/employee/reset-password",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "成员管理"
+      },
+      {
+        "label": "按收件人和时间核对新增及两次重置通知",
+        "operations": [
+          "POST /ops/mail-record/page"
+        ],
+        "note": "仅页面核对，禁止直调"
+      },
+      {
+        "label": "停用专用员工并回查状态",
+        "operations": [
+          "POST /enterprise/employee/status",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "已停用"
+      },
+      {
+        "label": "恢复启用并核对原角色和部门",
+        "operations": [
+          "POST /enterprise/employee/status",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "正常"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "按部门和专用手机号查重，确认邮箱和员工角色",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "新增并回查唯一员工，核对部门、邮箱、角色和交付方式",
+          "stage": 2
+        },
+        {
+          "title": "运营端 / 平台管理 / 邮件记录",
+          "path": "运营后台/4平台管理-邮件记录.html",
+          "role": "ops",
+          "action": "只在邮件页面核对本轮新增通知，不采集正文",
+          "stage": 3
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "核对首次登录及角色；一次展示或邮件交付单列证据"
+        },
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "第一次重置后回查同一员工",
+          "stage": 4
+        },
+        {
+          "title": "运营端 / 平台管理 / 邮件记录",
+          "path": "运营后台/4平台管理-邮件记录.html",
+          "role": "ops",
+          "action": "核实首次重置通知状态和时间",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "第二次重置使用独立确认，不重放上一轮",
+          "stage": 6
+        },
+        {
+          "title": "运营端 / 平台管理 / 邮件记录",
+          "path": "运营后台/4平台管理-邮件记录.html",
+          "role": "ops",
+          "action": "按收件人和时间核对新增及两次重置通知",
+          "stage": 7
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "验证上一轮凭据失效及本轮可用，投递失败另行核验"
+        },
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "停用专用员工并回查状态",
+          "stage": 8
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "独立员工会话核对停用拦截"
+        },
+        {
+          "title": "企业端 / 成员管理",
+          "path": "企业端/9成员管理-prototype.html",
+          "role": "biz",
+          "action": "恢复启用并核对原角色和部门",
+          "stage": 9
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "重新登录核对权限恢复"
+        }
+      ],
+      "note": "原型按钮为「添加并发送邮件」，初始密码发放方式以实际环境为准。"
+    },
+    "steps": "1. 进入「成员管理」（参考路由 `/model-hub-admin/business/userManage`）点「添加员工」→ 填姓名/手机号/部门/角色 → 点「添加并生成密码」\n2. 复制一次性初始密码，用新员工账号登录验证\n3. 管理员对该员工点「重置密码」确认，分别用旧密码与新密码登录\n4. 管理员点「停用」，员工尝试登录；再点「启用」恢复登录\n补测：使用可收信的测试邮箱重置两次，检查邮件记录与接口业务码；失败时验证现有可用凭据是否被意外失效。\n\n分阶段核验（按本轮对象关联）\n1. 按部门和专用手机号查重，确认邮箱和员工角色\n2. 新增并回查唯一员工，核对部门、邮箱、角色和交付方式\n3. 只在邮件页面核对本轮新增通知，不采集正文\n4. 核对首次登录及角色；一次展示或邮件交付单列证据\n5. 第一次重置后回查同一员工\n6. 核实首次重置通知状态和时间\n7. 第二次重置使用独立确认，不重放上一轮\n8. 按收件人和时间核对新增及两次重置通知\n9. 验证上一轮凭据失效及本轮可用，投递失败另行核验\n10. 停用专用员工并回查状态\n11. 独立员工会话核对停用拦截\n12. 恢复启用并核对原角色和部门\n13. 重新登录核对权限恢复",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。新增、两次重置、停启均需专用员工；邮件只核页面",
+      "data": "企业管理员已登录。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 初始密码明文展示一次，新员工可登录且角色/部门正确\n2. 重置后旧密码即刻失效、新密码可登录\n3. 停用后禁止登录，启用后恢复原角色与配置\n邮件送达后按当前机制验证新旧密码；遇到投递拦截应有可理解的失败反馈。。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "新增、两次重置、停启均需专用员工；邮件只核页面。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    },
+    "notes": "原表要求初始密码一次展示；邮件交付需另核对产品版本，不将邮件发送成功当成收到或成功登录。再次重置返回业务 code 500；邮件记录显示发送失败，员工地址被列黑名单。因为邮箱为虚假数据"
+  },
+  "SMK-12": {
+    "apiChain": [
+      {
+        "label": "部门名称查重，新增后提取唯一部门 ID",
+        "operations": [
+          "POST /enterprise/dept/list",
+          "POST /enterprise/dept/add",
+          "POST /enterprise/dept/list"
+        ],
+        "note": "部门管理"
+      },
+      {
+        "label": "修改名称或主管后刷新回查",
+        "operations": [
+          "POST /enterprise/dept/edit",
+          "POST /enterprise/dept/list"
+        ],
+        "note": "部门管理"
+      },
+      {
+        "label": "保存原模型集合，撤销目标模型后复查",
+        "operations": [
+          "POST /enterprise/model-scope/dept/list",
+          "POST /enterprise/model-scope/dept/config",
+          "POST /enterprise/model-scope/dept/list"
+        ],
+        "note": "模型范围控制"
+      },
+      {
+        "label": "员工刷新模型广场，验证不可选且无新请求",
+        "operations": [
+          "GET /model-plaza/catalog"
+        ],
+        "note": "模型广场"
+      },
+      {
+        "label": "按原始集合恢复并回查",
+        "operations": [
+          "POST /enterprise/model-scope/dept/config",
+          "POST /enterprise/model-scope/dept/list"
+        ],
+        "note": "模型范围控制"
+      },
+      {
+        "label": "员工重新进入核对目标模型恢复",
+        "operations": [
+          "GET /model-plaza/catalog"
+        ],
+        "note": "模型广场"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 部门管理",
+          "path": "企业端/10企业部门管理-prototype.html",
+          "role": "biz",
+          "action": "部门名称查重，新增后提取唯一部门 ID",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 部门管理",
+          "path": "企业端/10企业部门管理-prototype.html",
+          "role": "biz",
+          "action": "修改名称或主管后刷新回查",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 模型范围控制",
+          "path": "企业端/11企业模型范围控制-prototype.html",
+          "role": "biz",
+          "action": "保存原模型集合，撤销目标模型后复查",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / 企业模型广场",
+          "path": "企业端/7企业模型广场-prototype.html",
+          "role": "employee",
+          "action": "员工刷新模型广场，验证不可选且无新请求",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 模型范围控制",
+          "path": "企业端/11企业模型范围控制-prototype.html",
+          "role": "biz",
+          "action": "按原始集合恢复并回查",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 企业模型广场",
+          "path": "企业端/7企业模型广场-prototype.html",
+          "role": "employee",
+          "action": "员工重新进入核对目标模型恢复",
+          "stage": 6
+        }
+      ]
+    },
+    "steps": "1. 进入「部门管理」（参考路由 `/model-hub-admin/business/department-manage`）「新建部门」并保存，编辑部门名称/设主管\n2. 进入「模型范围控制」（参考路由 `/model-hub-admin/resource-manage/rangeControl`），取消勾选该员工所属部门的某 1 个模型并保存\n3. 切员工账号刷新「企业模型广场」与对应生成页；管理员再恢复勾选\n\n分阶段核验（按本轮对象关联）\n1. 部门名称查重，新增后提取唯一部门 ID\n2. 修改名称或主管后刷新回查\n3. 保存原模型集合，撤销目标模型后复查\n4. 员工刷新模型广场，验证不可选且无新请求\n5. 按原始集合恢复并回查\n6. 员工重新进入核对目标模型恢复",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。部门与模型范围变更前快照",
+      "data": "企业管理员 + 对应部门员工账号。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 部门增改刷新后持久化生效\n2. 取消授权后，该员工端即时不可选用该模型（不可发新请求）；恢复勾选后立即可用。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "部门与模型范围变更前快照。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-13": {
+    "apiChain": [
+      {
+        "label": "记录企业余额、员工和部门原月额度",
+        "operations": [
+          "GET /enterprise/quota/statistics",
+          "POST /enterprise/quota/dept/list",
+          "POST /enterprise/employee/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "额度管理"
+      },
+      {
+        "label": "分别调整部门与个人额度并读回",
+        "operations": [
+          "POST /enterprise/quota/dept/adjust",
+          "POST /enterprise/quota/dept/list",
+          "POST /enterprise/quota/employee/adjust",
+          "POST /enterprise/employee/page",
+          "GET /enterprise/quota/statistics"
+        ],
+        "note": "额度管理"
+      },
+      {
+        "label": "确认保存额度不扣占企业余额",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "费用中心"
+      },
+      {
+        "label": "按个人、部门、余额顺序隔离超限分支，检查无扣费",
+        "operations": [
+          "POST /enterprise/gen/image/generate",
+          "POST /enterprise/gen/video/submit",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "额度"
+      },
+      {
+        "label": "按快照恢复员工和部门原额度",
+        "operations": [
+          "POST /enterprise/quota/employee/adjust",
+          "POST /enterprise/quota/dept/adjust",
+          "POST /enterprise/quota/dept/list",
+          "POST /enterprise/employee/page"
+        ],
+        "note": "额度管理"
+      },
+      {
+        "label": "预算允许时只验证一次恢复后调用",
+        "operations": [
+          "POST /enterprise/gen/image/generate",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "生成"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 额度管理",
+          "path": "企业端/12企业额度管理-prototype.html",
+          "role": "biz",
+          "action": "记录企业余额、员工和部门原月额度",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 额度管理",
+          "path": "企业端/12企业额度管理-prototype.html",
+          "role": "biz",
+          "action": "分别调整部门与个人额度并读回",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "确认保存额度不扣占企业余额",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / AI 图片生成",
+          "path": "企业端/3AI图片生成-prototype.html",
+          "role": "employee",
+          "action": "按个人、部门、余额顺序隔离超限分支，检查无扣费",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 额度管理",
+          "path": "企业端/12企业额度管理-prototype.html",
+          "role": "biz",
+          "action": "按快照恢复员工和部门原额度",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / AI 图片生成",
+          "path": "企业端/3AI图片生成-prototype.html",
+          "role": "employee",
+          "action": "预算允许时只验证一次恢复后调用",
+          "stage": 6
+        }
+      ]
+    },
+    "steps": "1. 进入「额度管理」（参考路由 `/model-hub-admin/resource-manage/quota`），为测试部门或测试员工设置一个较小月额度并保存\n2. 核对企业可用余额未被扣减\n3. 员工发起超出该额度的生成请求\n4. 管理员调高或改为「不限」后重试\n\n分阶段核验（按本轮对象关联）\n1. 记录企业余额、员工和部门原月额度\n2. 分别调整部门与个人额度并读回\n3. 确认保存额度不扣占企业余额\n4. 按个人、部门、余额顺序隔离超限分支，检查无扣费\n5. 按快照恢复员工和部门原额度\n6. 预算允许时只验证一次恢复后调用",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。企业管理员与员工身份隔离；恢复原额度",
+      "data": "企业管理员 + 员工账号。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 额度保存生效，只限制月用量上限、不扣占企业积分余额\n2. 超额请求在调用时被拦截（按个人→部门→余额三级校验），不扣费\n3. 放开额度后调用恢复正常。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "企业管理员与员工身份隔离；恢复原额度。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-14": {
+    "apiChain": [
+      {
+        "label": "确认目标员工未开通，记录有效数量",
+        "operations": [
+          "POST /enterprise/open-api-key/employee/page",
+          "POST /enterprise/open-api-key/page"
+        ],
+        "note": "开通 API Key"
+      },
+      {
+        "label": "员工身份核对未开通空态，不展示假数据",
+        "operations": [
+          "GET /enterprise/my-api/key"
+        ],
+        "note": "未开通"
+      },
+      {
+        "label": "批量开通并按员工核对独立 Key 和模型集合",
+        "operations": [
+          "POST /enterprise/open-api-key/add",
+          "POST /enterprise/open-api-key/models",
+          "POST /enterprise/open-api-key/page"
+        ],
+        "note": "有效 API Key"
+      },
+      {
+        "label": "本人核对状态和可用模型，禁止记录密钥",
+        "operations": [
+          "GET /enterprise/my-api/key",
+          "GET /enterprise/my-api/model/list"
+        ],
+        "note": "可用模型"
+      },
+      {
+        "label": "仅对本轮专用 Key 重置一次并回查",
+        "operations": [
+          "POST /enterprise/open-api-key/reset/{id}",
+          "POST /enterprise/open-api-key/page"
+        ],
+        "note": "API 管理"
+      },
+      {
+        "label": "核对本人状态同步及旧凭据失效",
+        "operations": [
+          "GET /enterprise/my-api/key"
+        ],
+        "note": "我的 API"
+      },
+      {
+        "label": "停用专用 Key 后回查",
+        "operations": [
+          "POST /enterprise/open-api-key/status",
+          "POST /enterprise/open-api-key/page"
+        ],
+        "note": "已停用"
+      },
+      {
+        "label": "刷新本人状态和模型权限",
+        "operations": [
+          "GET /enterprise/my-api/key",
+          "GET /enterprise/my-api/model/list"
+        ],
+        "note": "已停用"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / API 管理",
+          "path": "企业端/16企业API管理-prototype.html",
+          "role": "biz",
+          "action": "确认目标员工未开通，记录有效数量",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "employee",
+          "action": "员工身份核对未开通空态，不展示假数据",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / API 管理",
+          "path": "企业端/16企业API管理-prototype.html",
+          "role": "biz",
+          "action": "批量开通并按员工核对独立 Key 和模型集合",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "employee",
+          "action": "本人核对状态和可用模型，禁止记录密钥",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / API 管理",
+          "path": "企业端/16企业API管理-prototype.html",
+          "role": "biz",
+          "action": "仅对本轮专用 Key 重置一次并回查",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "employee",
+          "action": "核对本人状态同步及旧凭据失效",
+          "stage": 6
+        },
+        {
+          "title": "企业端 / API 管理",
+          "path": "企业端/16企业API管理-prototype.html",
+          "role": "biz",
+          "action": "停用专用 Key 后回查",
+          "stage": 7
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "employee",
+          "action": "刷新本人状态和模型权限",
+          "stage": 8
+        }
+      ]
+    },
+    "steps": "1. 管理员进入「API 管理」（参考路由 `/model-hub-admin/resource-manage/tokenManage`）点「开通 API Key」\n2. 多选 1~2 位员工，选择「全部模型」或「指定模型」提交\n3. 核对列表与顶部「有效 API Key」统计卡更新\n4. 员工登录进入「我的 API」（参考路由 `/model-hub-admin/enterprise-setting/setting-myself`）查看本人 Key 与授权模型\n5. 管理员执行「重置」与「停用」\n\n分阶段核验（按本轮对象关联）\n1. 确认目标员工未开通，记录有效数量\n2. 员工身份核对未开通空态，不展示假数据\n3. 批量开通并按员工核对独立 Key 和模型集合\n4. 本人核对状态和可用模型，禁止记录密钥\n5. 仅对本轮专用 Key 重置一次并回查\n6. 核对本人状态同步及旧凭据失效\n7. 停用专用 Key 后回查\n8. 刷新本人状态和模型权限",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。仅专用对象；开通、轮换或停用需逐项授权",
+      "data": "企业管理员 + 未开通 API Key 的员工账号。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 开通成功生成独立 Key，列表与计数实时更新，未开通员工在「我的 API」显示未开通而非演示假数据（回归历史 BUG-02）\n2. 已开通员工在「我的 API」看到真实本人状态、授权模型与用量\n3. 停用/重置后状态实时同步。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "仅专用对象；开通、轮换或停用需逐项授权。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-15": {
+    "apiChain": [
+      {
+        "label": "选已授权文本模型，核对网关协议及积分基线",
+        "operations": [
+          "GET /enterprise/my-api/model/list",
+          "GET /enterprise/my-api/api-doc/{modelId}",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "接入文档"
+      },
+      {
+        "label": "仅经预算确认发起一次非流式文本调用并保存关联号",
+        "operations": [
+          "POST /v1/ad-proxy/chat/completions"
+        ],
+        "note": "我的 API"
+      },
+      {
+        "label": "按调用号核对 API 渠道成功流水",
+        "operations": [
+          "GET /enterprise/my-api/call-record/page"
+        ],
+        "note": "调用记录"
+      },
+      {
+        "label": "复算共享池余额及单笔实扣",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/consumption/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "消耗明细"
+      },
+      {
+        "label": "核对本人 API 用量增量",
+        "operations": [
+          "GET /enterprise/my-api/call-statistics"
+        ],
+        "note": "本人用量"
+      },
+      {
+        "label": "未授权模型分支明确拒绝且无新增扣费",
+        "operations": [
+          "POST /v1/ad-proxy/chat/completions",
+          "GET /enterprise/my-api/call-record/page",
+          "GET /enterprise/costCenter/recharge/consumption/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "我的 API"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "biz",
+          "action": "选已授权文本模型，核对网关协议及积分基线",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "biz",
+          "action": "仅经预算确认发起一次非流式文本调用并保存关联号",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 企业调用记录",
+          "path": "企业端/企业调用记录.html",
+          "role": "biz",
+          "action": "按调用号核对 API 渠道成功流水",
+          "stage": 3
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "复算共享池余额及单笔实扣",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "biz",
+          "action": "核对本人 API 用量增量",
+          "stage": 5
+        },
+        {
+          "title": "企业端 / 我的 API",
+          "path": "企业端/17我的API-prototype.html",
+          "role": "biz",
+          "action": "未授权模型分支明确拒绝且无新增扣费",
+          "stage": 6
+        }
+      ],
+      "note": "原型只提供查阅入口；不会从原型执行网关请求或使用真实 Key。"
+    },
+    "steps": "1. 使用该 API Key 向平台网关发起 1 次已授权 API 模型调用\n2. 使用该 Key 调用 1 个未授权模型（或将 Key 停用后再调用已授权模型）\n3. 查询企业「调用记录」「费用中心」与「我的 API」用量\n\n分阶段核验（按本轮对象关联）\n1. 选已授权文本模型，核对网关协议及积分基线\n2. 仅经预算确认发起一次非流式文本调用并保存关联号\n3. 按调用号核对 API 渠道成功流水\n4. 复算共享池余额及单笔实扣\n5. 核对本人 API 用量增量\n6. 未授权模型分支明确拒绝且无新增扣费",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。网关以文本协议作为文档候选，须核对模型与预算",
+      "data": "SMK-14 开通的有效 API Key，企业余额充足。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 已授权模型调用返回正常业务结果，扣减企业共享积分总池，在「调用记录」「费用中心」均可查到该笔 API 渠道流水\n2. 未授权模型或已停用 Key 的请求被网关明确拒绝，不扣费。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "网关以文本协议作为文档候选，须核对模型与预算。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-16": {
+    "apiChain": [
+      {
+        "label": "记录当前企业及余额，按企业与金额查重",
+        "operations": [
+          "GET /enterprise/employee/current",
+          "GET /enterprise/costCenter/recharge/statistics",
+          "GET /enterprise/costCenter/recharge/page"
+        ],
+        "note": "余额与充值"
+      },
+      {
+        "label": "核对汇款备注，上传专用凭证并提交一次",
+        "operations": [
+          "POST /common/upload",
+          "POST /enterprise/costCenter/recharge/apply"
+        ],
+        "note": "提交成功"
+      },
+      {
+        "label": "企业端按原单号回查，核对金额及余额不变",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "待核对"
+      },
+      {
+        "label": "运营端按同企业和单号查唯一待核对记录",
+        "operations": [
+          "GET /ops/rechargeRecord/page"
+        ],
+        "note": "待核对"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "记录当前企业及余额，按企业与金额查重",
+          "stage": 1
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "核对汇款备注，上传专用凭证并提交一次",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "企业端按原单号回查，核对金额及余额不变",
+          "stage": 3
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "运营端按同企业和单号查唯一待核对记录",
+          "stage": 4
+        }
+      ]
+    },
+    "steps": "1. 进入「费用中心」（参考路由 `/model-hub-admin/resource-manage/costCenter`）点「发起充值」\n2. 核对弹框内汇款备注的企业名称/标识是否为**当前登录企业**\n3. 填申报金额、打款信息，上传测试凭证图，提交申请\n4. 检查企业余额与运营后台「充值管理」列表\n\n分阶段核验（按本轮对象关联）\n1. 记录当前企业及余额，按企业与金额查重\n2. 核对汇款备注，上传专用凭证并提交一次\n3. 企业端按原单号回查，核对金额及余额不变\n4. 运营端按同企业和单号查唯一待核对记录",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。仅测试凭证，禁止真实转账",
+      "data": "企业管理员已登录，记录当前余额 B0。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 汇款备注展示当前企业真实名称/ID，无其他企业硬编码样例（回归历史 BUG-03）\n2. 提交成功生成唯一充值记录 ID，两端状态均为「待核对」\n3. 提交时企业余额保持 B0 不变（未提前入账）。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "仅测试凭证，禁止真实转账。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-17": {
+    "apiChain": [
+      {
+        "label": "确认待核对原单，记录到账前余额和生效汇率",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "费用中心"
+      },
+      {
+        "label": "定位原单及凭证，未勾选时确认按钮禁用",
+        "operations": [
+          "GET /ops/rechargeRecord/page",
+          "GET /ops/rechargeRecord/detail"
+        ],
+        "note": "确认到账"
+      },
+      {
+        "label": "核实金额后确认一次，禁止网络重试",
+        "operations": [
+          "POST /ops/rechargeRecord/check"
+        ],
+        "note": "已确认"
+      },
+      {
+        "label": "刷新核对状态及重复确认入口失效",
+        "operations": [
+          "GET /ops/rechargeRecord/page",
+          "GET /ops/rechargeRecord/detail"
+        ],
+        "note": "已确认"
+      },
+      {
+        "label": "核对到账、单笔入账及余额二次读回",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/page",
+          "GET /enterprise/costCenter/recharge/statistics",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "已到账"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "确认待核对原单，记录到账前余额和生效汇率",
+          "stage": 1
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "定位原单及凭证，未勾选时确认按钮禁用",
+          "stage": 2
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "核实金额后确认一次，禁止网络重试",
+          "stage": 3
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "刷新核对状态及重复确认入口失效",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "核对到账、单笔入账及余额二次读回",
+          "stage": 5
+        }
+      ],
+      "note": "实际防重复入账由业务环境验证；原型路径仅定位页面和控件。"
+    },
+    "steps": "1. 运营进入「资金运营 → 充值管理」（参考路由 `/model-hub-admin/funds/topup`）打开该记录查看凭证\n2. 未勾选核对确认前检查「确认到账·入积分」按钮状态\n3. 勾选核对无误后点击「确认到账·入积分」\n4. 刷新并尝试重复触发同笔确认请求，核对企业余额\n\n分阶段核验（按本轮对象关联）\n1. 确认待核对原单，记录到账前余额和生效汇率\n2. 定位原单及凭证，未勾选时确认按钮禁用\n3. 核实金额后确认一次，禁止网络重试\n4. 刷新核对状态及重复确认入口失效\n5. 核对到账、单笔入账及余额二次读回",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。核对待处理单、金额、汇率与授权，禁止再次入账",
+      "data": "SMK-16 待核对充值记录，运营账号已登录。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 未勾选前不可确认；勾选确认后两端状态同步为已到账\n2. 企业余额精准增加 `实确认金额 × 生效汇率`（默认 1 元 = 10 积分）\n3. 同记录入账流水仅 1 条，重复操作不重复加分。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "核对待处理单、金额、汇率与授权，禁止再次入账。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-18": {
+    "apiChain": [
+      {
+        "label": "核对原凭证和余额，空驳回原因必须拦截",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/statistics",
+          "GET /ops/rechargeRecord/detail"
+        ],
+        "note": "驳回原因"
+      },
+      {
+        "label": "填写原因后驳回，核实驳回轮未入账",
+        "operations": [
+          "POST /ops/rechargeRecord/check",
+          "GET /ops/rechargeRecord/detail",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "已驳回"
+      },
+      {
+        "label": "按原单号核对原因后重传新凭证与金额",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/page",
+          "POST /common/upload",
+          "POST /enterprise/costCenter/recharge/reuploadVoucher"
+        ],
+        "note": "待核对"
+      },
+      {
+        "label": "对比两轮凭证，按第二轮金额确认一次",
+        "operations": [
+          "GET /ops/rechargeRecord/detail",
+          "POST /ops/rechargeRecord/check",
+          "GET /ops/rechargeRecord/detail"
+        ],
+        "note": "已确认"
+      },
+      {
+        "label": "核对单号不分裂，只有确认轮到账",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/page",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "已到账"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "核对原凭证和余额，空驳回原因必须拦截",
+          "stage": 1
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "填写原因后驳回，核实驳回轮未入账",
+          "stage": 2
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "按原单号核对原因后重传新凭证与金额",
+          "stage": 3
+        },
+        {
+          "title": "运营端 / 资金运营 / 充值管理",
+          "path": "运营后台/3资金运营-充值管理.html",
+          "role": "ops",
+          "action": "对比两轮凭证，按第二轮金额确认一次",
+          "stage": 4
+        },
+        {
+          "title": "企业端 / 费用中心",
+          "path": "企业端/13企业费用中心-prototype.html",
+          "role": "biz",
+          "action": "核对单号不分裂，只有确认轮到账",
+          "stage": 5
+        }
+      ]
+    },
+    "steps": "1. 运营点「驳回」不填原因直接提交\n2. 填写驳回原因后点「确认驳回」\n3. 企业端在原记录点「重新上传」，修改凭证/金额后重新提交\n4. 运营查看前后两轮记录并确认到账\n\n分阶段核验（按本轮对象关联）\n1. 核对原凭证和余额，空驳回原因必须拦截\n2. 填写原因后驳回，核实驳回轮未入账\n3. 按原单号核对原因后重传新凭证与金额\n4. 对比两轮凭证，按第二轮金额确认一次\n5. 核对单号不分裂，只有确认轮到账",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。驳回与重提按原单号逐轮授权",
+      "data": "运营待核对测试充值记录 1 笔。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 空原因拦截；驳回后原因可追溯\n2. 原记录 ID 保持不变、追加提交轮次，不新裂多条脏单\n3. 最终确认仅按确认轮金额入账，历史驳回轮不入账。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "驳回与重提按原单号逐轮授权。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-19": {
+    "apiChain": [
+      {
+        "label": "按企业 ID 核实基线、范围与已有调整",
+        "operations": [
+          "GET /ops/pointsAdjustRecord/company",
+          "GET /ops/pointsAdjustRecord/page"
+        ],
+        "note": "企业积分"
+      },
+      {
+        "label": "单笔小额调增并读回余额",
+        "operations": [
+          "POST /ops/pointsAdjustRecord",
+          "GET /ops/pointsAdjustRecord/company"
+        ],
+        "note": "积分调整"
+      },
+      {
+        "label": "核对流水、方向、金额和统计增量",
+        "operations": [
+          "GET /ops/pointsAdjustRecord/page",
+          "GET /ops/pointsAdjustRecord/statistics"
+        ],
+        "note": "调整记录"
+      },
+      {
+        "label": "按原单独立授权冲正，核对净变化和恢复",
+        "operations": [
+          "POST /ops/pointsAdjustRecord",
+          "GET /ops/pointsAdjustRecord/page",
+          "GET /ops/pointsAdjustRecord/company",
+          "GET /ops/pointsAdjustRecord/statistics"
+        ],
+        "note": "调整记录"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "运营端 / 资金运营 / 积分调整",
+          "path": "运营后台/3资金运营-积分调整.html",
+          "role": "ops",
+          "action": "按企业 ID 核实基线、范围与已有调整",
+          "stage": 1
+        },
+        {
+          "title": "运营端 / 资金运营 / 积分调整",
+          "path": "运营后台/3资金运营-积分调整.html",
+          "role": "ops",
+          "action": "单笔小额调增并读回余额",
+          "stage": 2
+        },
+        {
+          "title": "运营端 / 资金运营 / 积分调整",
+          "path": "运营后台/3资金运营-积分调整.html",
+          "role": "ops",
+          "action": "核对流水、方向、金额和统计增量",
+          "stage": 3
+        },
+        {
+          "title": "运营端 / 资金运营 / 积分调整",
+          "path": "运营后台/3资金运营-积分调整.html",
+          "role": "ops",
+          "action": "按原单独立授权冲正，核对净变化和恢复",
+          "stage": 4
+        }
+      ]
+    },
+    "steps": "1. 记录企业调整前余额，在运营「积分调整」执行一笔小额调增，再核对调整记录及前后余额。\n2. 冲正或调减归还测试余额；相关资金与用量页可独立做加载检查。\n\n分阶段核验（按本轮对象关联）\n1. 按企业 ID 核实基线、范围与已有调整\n2. 单笔小额调增并读回余额\n3. 核对流水、方向、金额和统计增量\n4. 按原单独立授权冲正，核对净变化和恢复",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。调整和冲正为两笔独立授权操作",
+      "data": "运营账号已登录。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "余额变动等于调整积分，调整记录保留且可核对，恢复操作后余额回到基线。。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "调整和冲正为两笔独立授权操作。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  },
+  "SMK-20": {
+    "apiChain": [
+      {
+        "label": "机关全名查重，验证必填并创建唯一机关",
+        "operations": [
+          "POST /ops/government/page",
+          "POST /ops/government/add",
+          "POST /ops/government/page"
+        ],
+        "note": "机关管理"
+      },
+      {
+        "label": "按本轮机关核对唯一政府管理员",
+        "operations": [
+          "GET /ops/account/page"
+        ],
+        "note": "账号管理"
+      },
+      {
+        "label": "信用代码查重，创建唯一企业并复核重复拦截",
+        "operations": [
+          "GET /ops/company/page",
+          "POST /ops/company/add",
+          "GET /ops/company/page"
+        ],
+        "note": "企业管理"
+      },
+      {
+        "label": "记录企业余额，停用后按企业 ID 回查",
+        "operations": [
+          "GET /enterprise/costCenter/recharge/statistics",
+          "POST /ops/company/status",
+          "GET /ops/company/page"
+        ],
+        "note": "已停用"
+      },
+      {
+        "label": "验证停用后成员登录和新任务被拦截",
+        "operations": [
+          "GET /account/status"
+        ],
+        "note": "停用"
+      },
+      {
+        "label": "启用原企业并读回",
+        "operations": [
+          "POST /ops/company/status",
+          "GET /ops/company/page"
+        ],
+        "note": "正常"
+      },
+      {
+        "label": "成员重新登录并核对余额保留",
+        "operations": [
+          "GET /account/status",
+          "GET /enterprise/costCenter/recharge/statistics"
+        ],
+        "note": "工作台"
+      }
+    ],
+    "prototypePath": {
+      "steps": [
+        {
+          "title": "运营端 / 政企服务 / 机关管理",
+          "path": "运营后台/1政企服务-机关管理.html",
+          "role": "ops",
+          "action": "机关全名查重，验证必填并创建唯一机关",
+          "stage": 1
+        },
+        {
+          "title": "运营端 / 平台管理 / 账号管理",
+          "path": "运营后台/4平台管理-账号管理.html",
+          "role": "ops",
+          "action": "按本轮机关核对唯一政府管理员",
+          "stage": 2
+        },
+        {
+          "title": "运营端 / 政企服务 / 企业管理",
+          "path": "运营后台/1政企服务-企业管理.html",
+          "role": "ops",
+          "action": "信用代码查重，创建唯一企业并复核重复拦截",
+          "stage": 3
+        },
+        {
+          "title": "运营端 / 政企服务 / 企业管理",
+          "path": "运营后台/1政企服务-企业管理.html",
+          "role": "ops",
+          "action": "记录企业余额，停用后按企业 ID 回查",
+          "stage": 4
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "验证停用后成员登录和新任务被拦截",
+          "stage": 5
+        },
+        {
+          "title": "运营端 / 政企服务 / 企业管理",
+          "path": "运营后台/1政企服务-企业管理.html",
+          "role": "ops",
+          "action": "启用原企业并读回",
+          "stage": 6
+        },
+        {
+          "title": "门户 / 统一登录",
+          "path": "登录弹框.html",
+          "role": "employee",
+          "action": "成员重新登录并核对余额保留",
+          "stage": 7
+        }
+      ],
+      "note": "机关是否自动开通政府账号、企业停用后的业务反馈需在实际环境核对。"
+    },
+    "steps": "1. 进入「机关管理」（参考路由 `/model-hub-admin/operation/office`）新增测试机关，核对是否自动开通对应政府管理员账号\n2. 进入「企业管理」创建测试企业，尝试输入已有信用代码验证判重\n3. 对测试企业执行「停用」→ 用该企业账号尝试登录与发起调用 → 再执行「启用」恢复\n\n分阶段核验（按本轮对象关联）\n1. 机关全名查重，验证必填并创建唯一机关\n2. 按本轮机关核对唯一政府管理员\n3. 信用代码查重，创建唯一企业并复核重复拦截\n4. 记录企业余额，停用后按企业 ID 回查\n5. 验证停用后成员登录和新任务被拦截\n6. 启用原企业并读回\n7. 成员重新登录并核对余额保留",
+    "workflow": {
+      "requirement": "原始冒烟用例、原型路径与本地接口文档。仅隔离机关和企业，停用前确认恢复路径",
+      "data": "运营超级管理员已登录。指定资料优先；每轮生成一次 Mock，业务主键从同轮响应取得。",
+      "assertions": "1. 新增机关必填校验有效，保存自动开通政府管理员账号\n2. 信用代码全局判重生效，不重复建档\n3. 停用企业即时拦截该企业成员登录与新任务，余额保留；启用后恢复正常使用。缺证据阻塞；按节点保留重复查询，回查不得混用其他对象。",
+      "cleanup": "仅隔离机关和企业，停用前确认恢复路径。保存操作前快照；仅恢复本轮有创建或变更证据的对象并回查。"
+    }
+  }
+}

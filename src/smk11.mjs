@@ -1,8 +1,14 @@
 const paths=['/enterprise/dept/list','/enterprise/employee/page','/enterprise/employee/add','/enterprise/employee/reset-password','/enterprise/employee/status','/ops/mail-record/page']
 export function inspect(c,doc){
  const ops=c.apiChain.flatMap(a=>a.operations), problems=[]
+ const expanded=JSON.stringify(ops)===JSON.stringify([0,1,2,1,5,3,1,5,3,1,5,4,1,4,1].map(i=>'POST '+paths[i]))
+ const reviewed=[["企业端 / 成员管理","biz",1],["企业端 / 成员管理","biz",2],["运营端 / 平台管理 / 邮件记录","ops",3],["门户 / 统一登录","employee",0],["企业端 / 成员管理","biz",4],["运营端 / 平台管理 / 邮件记录","ops",5],["企业端 / 成员管理","biz",6],["运营端 / 平台管理 / 邮件记录","ops",7],["门户 / 统一登录","employee",0],["企业端 / 成员管理","biz",8],["门户 / 统一登录","employee",0],["企业端 / 成员管理","biz",9],["门户 / 统一登录","employee",0]]
+ if(expanded&&c.id==='SMK-11'){
+  if(c.prototypePath.steps.some(x=>!x.path||!x.action)||JSON.stringify(c.prototypePath.steps.map(x=>[x.title,x.role,x.stage||0]))!==JSON.stringify(reviewed))problems.push('扩展页面、角色或顺序不匹配')
+ }else{
  if(c.id!=='SMK-11'||JSON.stringify(ops)!==JSON.stringify(paths.map(p=>'POST '+p))) problems.push('链路与已审核的六个节点不一致')
  if(c.prototypePath.steps.length!==4||c.prototypePath.steps.some((s,i)=>!s.path||!s.action||!s.title.includes(['成员管理','成员管理','登录','邮件记录'][i])))problems.push('四个页面步骤需重新核对')
+ }
  for(const path of paths)if(!doc.operations.some(o=>o.path===path&&o.method==='POST'))problems.push('文档缺少 '+path)
  const schema=doc.schemas.EntCompanyEmployeeCreateRequest
  if(!schema?.required?.includes('email')||!schema.properties.role.enum.includes('EMPLOYEE')) problems.push('新增员工契约已变更')
